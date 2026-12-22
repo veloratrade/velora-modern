@@ -1,0 +1,120 @@
+name: Bale Report
+
+# Sends a report (text and/or a file) to Bale using the repo secrets
+# BALE_BOT_TOKEN and BALE_CHAT_ID. Trigger manually, via API
+# (POST /repos/{owner}/{repo}/actions/workflows/bale-report.yml/dispatches),
+# or from another workflow with `uses: ./.github/workflows/bale-report.yml`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "Report title"
+        required: false
+        default: "Agent report"
+      message:
+        description: "Report text (long text is split automatically)"
+        required: false
+        default: ""
+      file_url:
+        description: "Optional URL of a file to send as a document (PDF, PNG, MP4, patch...)"
+        required: false
+        default: ""
+      file_name:
+        description: "Optional file name for the document"
+        required: false
+        default: ""
+  workflow_call:
+    inputs:
+      title:
+        type: string
+        required: false
+        default: "Agent report"
+      message:
+        type: string
+        required: false
+        default: ""
+      file_url:
+        type: string
+        required: false
+        default: ""
+      file_name:
+        type: string
+        required: false
+        default: ""
+    secrets:
+      BALE_BOT_TOKEN:
+        required: true
+      BALE_CHAT_ID:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Send to Bale
+        env:
+          BALE_BOT_TOKEN: ${{ secrets.BALE_BOT_TOKEN }}
+          BALE_CHAT_ID: ${{ secrets.BALE_CHAT_ID }}
+          TITLE: ${{ inputs.title }}
+          MESSAGE: ${{ inputs.message }}
+          FILE_URL: ${{ inputs.file_url }}
+          FILE_NAME: ${{ inputs.file_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ -z "${BALE_BOT_TOKEN:-}" ] || [ -z "${BALE_CHAT_ID:-}" ]; then
+            echo "::error::BALE_BOT_TOKEN / BALE_CHAT_ID secrets are missing"; exit 1
+          fi
+          API="https://tapi.bale.ai/bot${BALE_BOT_TOKEN}"
+
+          send_text() {
+            local resp
+            resp=$(curl -sS --retry 3 -X POST "$API/sendMessage" \
+              --data-urlencode "chat_id=${BALE_CHAT_ID}" \
+              --data-urlencode "text=$1")
+            echo "$resp" | jq -e '.ok == true' >/dev/null || { echo "::error::Bale sendMessage failed: $(echo "$resp" | jq -c '{ok,description}')"; exit 1; }
+          }
+
+          FULL="📋 ${TITLE}
+          📦 ${REPO}
+          🕒 $(date -u '+%Y-%m-%d %H:%M UTC')"
+          FULL=$(printf '%s' "$FULL" | sed 's/^ *//')
+          if [ -n "$MESSAGE" ]; then FULL="${FULL}
+
+          ${MESSAGE}"; fi
+
+          # Split into chunks of <= 3800 characters (UTF-8 safe, via python)
+          printf '%s' "$FULL" > /tmp/report.txt
+          python3 - <<'PY'
+          import os
+          t = open('/tmp/report.txt', encoding='utf-8').read()
+          n, i, chunks = 3800, 0, []
+          while t:
+              if len(t) <= n:
+                  chunks.append(t); break
+              cut = t.rfind('\n', 0, n)
+              if cut < n // 2: cut = n
+              chunks.append(t[:cut]); t = t[cut:].lstrip('\n')
+          for k, c in enumerate(chunks):
+              open(f'/tmp/chunk_{k:03d}.txt', 'w', encoding='utf-8').write(c)
+          PY
+          for f in /tmp/chunk_*.txt; do
+            send_text "$(cat "$f")"
+            sleep 1
+          done
+
+          if [ -n "$FILE_URL" ]; then
+            NAME="${FILE_NAME:-$(basename "${FILE_URL%%\?*}")}"
+            curl -sSL --retry 3 --max-filesize 52428800 -o "/tmp/$NAME" "$FILE_URL"
+            resp=$(curl -sS --retry 3 -X POST "$API/sendDocument" \
+              -F "chat_id=${BALE_CHAT_ID}" \
+              -F "caption=${TITLE}" \
+              -F "document=@/tmp/${NAME}")
+            echo "$resp" | jq -e '.ok == true' >/dev/null || { echo "::error::Bale sendDocument failed: $(echo "$resp" | jq -c '{ok,description}')"; exit 1; }
+          fi
+          echo "Report sent to Bale."
