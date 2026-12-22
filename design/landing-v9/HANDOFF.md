@@ -30,7 +30,7 @@ that was **rejected**. Do not go back to it.
 | `c02a239b` | premium pass (light, glass, camera, living data) |
 | `90ff902c` | story pass (one sample trade travels through 5 chapters, WebGL light, lite tier, nav "more" menu) |
 | `03edc84b` | story pass round 2 (longer token flight, closer journal and coach, additive trail, money bidi) |
-| *(this commit)* | **pro pass round 1 (WIP)**: see below. The pushed sha is printed by the push script and recorded in `git config velora.remotesha`. |
+| `1feec9cc` | **pro pass round 1 (WIP)**: see below. Verified after the push: typecheck, 93/93 `apps/web` tests and `next build --webpack` all pass. |
 
 Local commits have different shas from the remote ones. `push_v9.py` (outside the repo, in the agent workspace)
 builds each remote commit through the GitHub git-data API from `git diff remote-base..HEAD`. The local tag
