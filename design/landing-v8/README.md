@@ -155,7 +155,7 @@ protected weak devices from the blur and depth of field.
    anchor on an arc toward the viewer, with a thin gold light trail (`.tour-trail`, 2D canvas) behind it.
    Static layouts (phone, reduced motion, no JS) show every thread element in its final state.
 2. **Bigger, closer dashboard.** Narrower caption column (min(440px, 31vw)), focus frame between the
-   header and the rail (95% of the free area), max close-up scale 1.42, the monthly chart taller in the
+   header and the rail (95% of the free area), max close-up scale 1.6 (tall journal/coach panels push in 1.3× and keep their top in frame), the monthly chart taller in the
    tour, and narrow panels composed next to their caption (panel + caption read as one group). Camera:
    same continuous spring-smoothed shot, plus a slow push-in/drift while a chapter holds, so it never
    stops dead; layers float less while holding (`HOLD_EX` 0.35) so the dashboard reads as one glass slab,
@@ -180,8 +180,8 @@ protected weak devices from the blur and depth of field.
    <= 2`, or both `<= 4`; also switched on at runtime if the WebGL loop sustains < 25 fps (avg frame
    > 40 ms or > 15 of 60 frames over 50 ms). Lite: no depth-of-field blur, no WebGL/particles, no
    backdrop blur, no sheen, no blur in the row animations. `?fx=full|lite` (or `localStorage
-   velora.fx`) overrides the detection for QA and capture. The spring's frame step is capped at 100 ms
-   so a slow device still catches up. `prefers-reduced-motion` stays flat and calm (no hero snap, no
+   velora.fx`) overrides the detection for QA and capture. The spring's frame step is capped at 300 ms
+   (and the WebGL light eases by real elapsed time) so a slow device never trails the scroll. `prefers-reduced-motion` stays flat and calm (no hero snap, no
    wires); phone keeps the light vertical version, no sideways scroll (scrollWidth = 390).
 
 **Files**: `LandingDepth.tsx` (thread, trail, tiers, wires, framing), new `tourScene.ts`, new
@@ -192,13 +192,42 @@ protected weak devices from the blur and depth of field.
 **Previews** (`previews/`, from `next build` + `next start`, headless Chromium with SwiftShader WebGL,
 `?fx=full`): `story-desktop-hero-exploded` / `-snapping` / `-assembled`, `story-desktop-ch0-overview`,
 `story-desktop-ch1-record` … `ch5-growth`, `story-desktop-ch1b-travel` (token in flight), `story-en-*`,
-`story-tablet-1024-*`, `story-tablet-820-*`, `story-phone-*`, `story-reduced-*`, `story-lite-ch2-analyze`,
+`story-tablet-1024-*`, `story-phone-*`, `story-reduced-*`, `story-lite-ch2-analyze` / `-ch4-security`,
 `story-desktop-nav-more`, and `story-scroll-tour.mp4` (1280×800, 30 fps; recorded with begin-frame
-control from the first paint, so it includes the hero snap). Scripts: `tools/shot4.mjs`, `tools/rec3.mjs`.
+control from the first paint, so it includes the hero snap). Scripts: `tools/shot4.mjs` (stills + layout
+checks), `tools/rec5.mjs` (deterministic recorder: virtual clock, one begin-frame screenshot per 1/30 s;
+`node rec5.mjs <outdir> [base] [w] [h]`, then `ffmpeg -framerate 30 -i f%04d.jpg`); `tools/rec3.mjs` is the older one.
 
-**Still open**: real-device checks (Safari: `@property` animation and 3D + backdrop blur; a low-end
-Android to confirm the lite tier triggers), the AVERAGE label in the monthly chart is a legacy hard-coded
-Latin string, a Lighthouse/INP pass, and the `parity/` specs.
+**Round 2 polish (same day, fourth commit)** — harsh frame-by-frame review of the recording:
+
+- Light trail: drawn additively (`lighter`) with a faint wide glow; the old translucent gold halo read as
+  a dark outline over bright glass.
+- Trade token: on screen for the whole move (lifts off just after the hold, flies, shrinks into its
+  anchor), ~1.8 s per move in the recording instead of ~0.5 s; the camera's hold is ~12% of each chapter
+  (was 22%) so the move itself is longer and calmer.
+- Journal and coach close-ups: ~31% / ~27% of the screen at 1440×900 (were ~21–24%); the journal is
+  framed from its top (the trade row) and its last rows fall into the floor shadow.
+- Chapter ghost numbers: one crisp tinted hairline with a faint fill (were a muddy double edge).
+- Monthly chart: the average line's label comes from the catalog (`landing.tour.chart.average`,
+  «میانگین» in Estedad / "Average"), replacing the hard-coded Latin CSS string "AVERAGE".
+- Money is one LTR token in both locales: fa-IR `Intl` output carried LRMs and a NBSP after "$"
+  ("+$ 2,345" in the hero chip, "+$ 235" in the journal); `f("currency")` on the landing now strips them
+  (and maps U+2212 to "-") so "+$2,345" / "-$84" are a single isolated run.
+- English journal rows: "GBPJPY — Buy" no longer wraps (tags wrap instead) and names are left-aligned.
+- «دادهٔ نمونه» chip moved to the caption column on desktop (it sat on the security close-up's corner).
+- Camera lag on slow frames: frame step cap 100 → 300 ms, follow rate 7.5 → 9/s; the WebGL light now
+  eases by elapsed time instead of per frame.
+
+**Critique scores** (1440×900 / 1280×800 fa, harsh): premium pass 7/10 → story pass round 1 ~8/10 →
+round 2 (this commit) ~8.5/10 for the fa desktop film (en and tablet ~8.3). What still keeps it from a 9: see below.
+
+**Still open / untested**: real-device checks — Safari (`@property` animation, 3D + backdrop blur) and a
+low-end Android (does the lite tier trigger, does it hold 30 fps); no Lighthouse/INP pass; the `parity/`
+specs were not run (only typecheck, `apps/web` tests and `next build --webpack`); the 820×1180 tablet
+stills were not re-shot this round. Visual debts: the growth close-up is a wide strip (~17% of the screen);
+the light trail can still cross panel text for a few frames right after a landing (visible in stills taken
+mid-settle, e.g. the tablet coach shot); the overview shot (ch0) is still small text; every capture is
+SwiftShader software WebGL, so real-GPU colour and grain may differ.
 
 ## Previews (first pass)
 

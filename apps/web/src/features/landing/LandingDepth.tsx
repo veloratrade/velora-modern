@@ -449,7 +449,7 @@ export function LandingDepth() {
         const tx = lerp(a.x, b.x, e), ty = lerp(a.y, b.y, e) - arc * 46, tz = lerp(za, zb, e) + arc * 150;
         // on screen for the whole move: it lifts off just after the hold, flies, then settles onto its
         // anchor and shrinks into it while the next chapter's highlight takes over
-        const fin = clamp((f - 0.06) / 0.08), land = clamp((f - 0.9) / 0.1);
+        const fin = clamp((f - 0.06) / 0.08), land = clamp((f - 0.8) / 0.1);
         const vis = (i === 0 ? clamp(e * 5) : fin) * (1 - land);
         const sc = (0.92 + arc * 0.2) * (1 - land * 0.35);
         token.style.transform = `translate3d(${(tx - tokenW / 2).toFixed(1)}px,${(ty - tokenH / 2).toFixed(1)}px,${tz.toFixed(1)}px) scale(${sc.toFixed(3)})`;

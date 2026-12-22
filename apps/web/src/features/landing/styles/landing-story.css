@@ -247,12 +247,11 @@ html.d3:not(.d3-phone) .tour .eq-tag b { font-size: 17px; }
 }
 html[dir="ltr"] .cons-bars[data-avg]::before { font-family: 'Geist', 'Estedad', sans-serif; font-size: 9px; letter-spacing: .08em; text-transform: uppercase; }
 
-/* a journal row keeps "GBPJPY — Buy" on one line; the tags wrap instead */
-@media (min-width: 760px) {
-  .tl-row .tl-mid { flex: 1 0 auto; }
-  .tl-row .tl-mid b { white-space: nowrap; }
-  .tl-row .tl-tags { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
-}
+/* a journal row keeps "GBPJPY — Buy" on one line (phone too); the tags wrap instead */
+.tl-row .tl-mid { flex: 1 0 auto; }
+.tl-row .tl-mid b { white-space: nowrap; }
+html[dir="ltr"] .tl-row .tl-mid { text-align: left; }
+.tl-row .tl-tags { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
 
 /* chapter numbers: a crisp hairline with a faint tinted fill, not a muddy double edge */
 html.d3:not(.d3-phone) .tour-cap-ghost {
@@ -260,3 +259,5 @@ html.d3:not(.d3-phone) .tour-cap-ghost {
   background: linear-gradient(180deg, rgba(var(--tint), .16), rgba(var(--tint), 0) 78%);
   -webkit-background-clip: text; background-clip: text;
 }
+/* the «sample data» chip lives in the caption column on desktop, where it never sits on a close-up panel */
+html.d3:not(.d3-phone):not(.d3-tablet) .tour .tour-sample { inset-inline-end: auto; inset-inline-start: 4vw; top: 92px; }
