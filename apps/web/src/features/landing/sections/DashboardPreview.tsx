@@ -29,6 +29,11 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
           {" "}
           <div className="tour" id="tour" data-tour="" aria-label={ta("landing.tour.aria")}>
           <div className="tour-stage">
+          <div className="tour-env" aria-hidden="true">
+            <i className="tour-glow" />
+            <i className="tour-floor" />
+            <i className="tour-beam" />
+          </div>
           <span className="tour-sample">{t("landing.tour.sample")}</span>
           <div className="tour-cam" data-tour-cam="">
           <div className="db-shell" data-layer="shell">
@@ -514,6 +519,7 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
             </div>
           </div>
           </div>
+          <i className="tour-vignette" aria-hidden="true" />
           <TourCaptions l={l} />
           </div>
           </div>

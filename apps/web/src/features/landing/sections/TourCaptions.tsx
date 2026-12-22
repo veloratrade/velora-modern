@@ -6,6 +6,7 @@ import type { LandingI18n } from "../landingI18n";
 
 interface Chapter {
   focus: string;
+  tint: string;
   num: string;
   label: string;
   title: ReactNode;
@@ -18,6 +19,7 @@ export function TourCaptions({ l }: { l: LandingI18n }) {
   const chapters: Chapter[] = [
     {
       focus: "journal",
+      tint: "sync",
       num: "01",
       label: "landing.tour.ch1.label",
       title: t("common.automatic.mt4.mt5.sync.d0212f67"),
@@ -25,6 +27,7 @@ export function TourCaptions({ l }: { l: LandingI18n }) {
     },
     {
       focus: "analytics",
+      tint: "gold",
       num: "02",
       label: "landing.tour.ch2.label",
       title: t("common.performance.dashboard.27cc8506"),
@@ -32,6 +35,7 @@ export function TourCaptions({ l }: { l: LandingI18n }) {
     },
     {
       focus: "coach",
+      tint: "ai",
       num: "03",
       label: "landing.tour.ch3.label",
       title: (
@@ -43,6 +47,7 @@ export function TourCaptions({ l }: { l: LandingI18n }) {
     },
     {
       focus: "security",
+      tint: "vault",
       num: "04",
       label: "landing.tour.ch4.label",
       title: t("common.aes.256.gcm.field.level.encryption.cd06962b"),
@@ -50,6 +55,7 @@ export function TourCaptions({ l }: { l: LandingI18n }) {
     },
     {
       focus: "growth",
+      tint: "growth",
       num: "05",
       label: "landing.tour.ch5.label",
       title: t("landing.tour.ch5.title"),
@@ -57,19 +63,23 @@ export function TourCaptions({ l }: { l: LandingI18n }) {
       cta: true,
     },
   ];
+  const total = d(String(chapters.length).padStart(2, "0"));
   return (
     <>
       <div className="tour-caps">
         {chapters.map((c, i) => (
-          <article className="tour-cap" data-step={i + 1} data-focus={c.focus} key={c.focus}>
-            <div className="tour-cap-kicker">
+          <article className="tour-cap" data-step={i + 1} data-focus={c.focus} data-tint={c.tint} key={c.focus}>
+            <span className="tour-cap-ghost" aria-hidden="true">{d(c.num)}</span>
+            <div className="tour-cap-kicker tour-cap-line">
               <span className="tour-cap-num">{d(c.num)}</span>
+              <span className="tour-cap-of" aria-hidden="true">{total}</span>
+              <span className="tour-cap-rule" aria-hidden="true" />
               <span className="tour-cap-label">{t(c.label)}</span>
             </div>
-            <h3 className="tour-cap-title">{c.title}</h3>
-            <p className="tour-cap-body">{c.body}</p>
+            <h3 className="tour-cap-title tour-cap-line">{c.title}</h3>
+            <p className="tour-cap-body tour-cap-line">{c.body}</p>
             {c.cta ? (
-              <a className="btn btn-gold tour-cap-cta" href={href("/register")}>
+              <a className="btn btn-gold tour-cap-cta tour-cap-line" data-magnetic="" href={href("/register")}>
                 <span>{t("common.start.free.7af5f589")}</span>
               </a>
             ) : null}
@@ -78,9 +88,10 @@ export function TourCaptions({ l }: { l: LandingI18n }) {
       </div>
       <nav className="tour-rail" aria-label={l.ta("landing.tour.aria")}>
         {chapters.map((c, i) => (
-          <button type="button" className="tour-dot" data-go={i + 1} key={c.focus}>
+          <button type="button" className="tour-dot" data-go={i + 1} data-tint={c.tint} key={c.focus}>
             <span className="tour-dot-num">{d(c.num)}</span>
             <span className="tour-dot-label">{t(c.label)}</span>
+            <span className="tour-dot-bar" aria-hidden="true"><i /></span>
           </button>
         ))}
       </nav>

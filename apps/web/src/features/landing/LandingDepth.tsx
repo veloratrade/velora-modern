@@ -7,23 +7,32 @@
  *
  *   html.d3            motion on (set here; absent = the page renders exactly as before)
  *   html.d3-off        prefers-reduced-motion: flat layout, no transforms, captions static
- *   html.d3-phone      < 760px: no sticky tour, lighter tilt
+ *   html.d3-phone      < 760px: no sticky tour, lighter depth
+ *   html.d3-tablet     760–1099px: sticky tour with the caption docked under the camera
  *
- *   .hero              --hp 0..1 while the hero scrolls away (dashboard separates into layers)
+ *   .hero              --hp 0..1 while the hero scrolls away; --px/--py pointer parallax
  *   [data-depth]       --dp -1..1 (below → above the viewport centre, 0 = flat), --da = |dp|
- *   #tour              the DashboardPreview's real dashboard on a sticky stage. The camera
- *                      flies between its panels ([data-focus-target]); the focused layer lifts
- *                      toward the viewer, the rest dim; captions (.tour-cap) cross-fade.
+ *   #tour              the DashboardPreview's real dashboard on a sticky stage. A damped
+ *                      camera (spring-smoothed scroll progress, no scroll hijacking) flies
+ *                      between its panels ([data-focus-target]) as one continuous shot: pull
+ *                      back, swing, push in. The focused layer lifts toward the viewer and its
+ *                      real data replays (counts, curve draw, rows, bars); the rest falls out
+ *                      of focus. Captions (.tour-cap) cross-fade with a staggered reveal.
  */
 import { useEffect } from "react";
 
 const STEPS = ["shell", "journal", "analytics", "coach", "security", "growth"] as const;
+const TINTS = ["gold", "sync", "gold", "ai", "vault", "growth"] as const;
+/** must match the stage `perspective` and the layers' --z in landing-premium.css */
+const PERSPECTIVE = 1800;
+const LAYER_Z: Record<string, number> = { journal: 3.2, analytics: 1.9, coach: 2.6, security: 4, growth: 1.2 };
 
 interface Pose { x: number; y: number; s: number; rx: number; ry: number; cx: number; cy: number }
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const smooth = (v: number) => { const t = clamp(v); return t * t * (3 - 2 * t); };
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+/** easeInOutCubic: a camera move that starts and lands softly */
+const ease = (v: number) => { const t = clamp(v); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
 
 /** Offset of el inside ancestor, from layout boxes (ignores transforms, so it is stable). */
 function offsetIn(el: HTMLElement, ancestor: HTMLElement) {
@@ -36,6 +45,49 @@ function offsetIn(el: HTMLElement, ancestor: HTMLElement) {
   return { x, y, w: el.offsetWidth, h: el.offsetHeight };
 }
 
+/** Re-count the number inside a text node run ("78", "86%", "1.82", "+$235") up from zero. */
+function countUp(el: HTMLElement, ms = 1100) {
+  const src = el.dataset.d3Text ?? el.textContent ?? "";
+  el.dataset.d3Text = src;
+  const m = src.match(/(\d+(?:[.,]\d+)?)/);
+  if (!m) return;
+  const raw = m[1]!;
+  const dec = raw.includes(".") ? raw.split(".")[1]!.length : 0;
+  const target = parseFloat(raw.replace(",", ""));
+  // walk text nodes so isolation spans (<bdi>, .v-latn-num) are kept intact
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let node: Text | null = null;
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if ((n.textContent ?? "").includes(raw)) { node = n as Text; break; }
+  }
+  if (!node) return;
+  const tn = node;
+  const full = tn.textContent ?? "";
+  const at = full.indexOf(raw);
+  const t0 = performance.now();
+  const step = (now: number) => {
+    const k = clamp((now - t0) / ms);
+    const e = 1 - Math.pow(1 - k, 3);
+    const v = (target * e).toFixed(dec);
+    tn.textContent = full.slice(0, at) + v + full.slice(at + raw.length);
+    if (k < 1) requestAnimationFrame(step);
+    else tn.textContent = full;
+  };
+  requestAnimationFrame(step);
+}
+
+/** Restart a CSS-transitioned value: jump to `from` with no transition, then animate to its target. */
+function replayBars(els: Iterable<HTMLElement>, prop: "width" | "height", key: "w" | "h", stagger = 50) {
+  const list = Array.from(els);
+  list.forEach((b) => { b.style.transition = "none"; b.style[prop] = "0%"; });
+  void (list[0]?.offsetWidth);
+  list.forEach((b, i) => {
+    b.style.transition = "";
+    b.style.transitionDelay = `${i * stagger}ms`;
+    b.style[prop] = `${b.dataset[key] ?? 0}%`;
+  });
+}
+
 export function LandingDepth() {
   useEffect(() => {
     const root = document.documentElement;
@@ -46,6 +98,7 @@ export function LandingDepth() {
     }
     root.classList.add("d3");
     const rtl = (root.getAttribute("dir") || "rtl") === "rtl";
+    const fine = window.matchMedia("(pointer: fine)").matches;
 
     const hero = document.querySelector<HTMLElement>(".hero");
     const depthEls = Array.from(document.querySelectorAll<HTMLElement>("[data-depth]"));
@@ -62,29 +115,61 @@ export function LandingDepth() {
     const layers = shell ? Array.from(shell.querySelectorAll<HTMLElement>("[data-layer]")) : [];
 
     let phone = false;
+    let tablet = false;
     let poses: Pose[] = [];
     let lastStep = -1;
+    // damped state (spring-smoothed scroll progress + pointer)
+    let tT = 0, tS = 0;          // tour progress: target / smoothed
+    let hT = 0, hS = 0;          // hero progress
+    let pxT = 0, pyT = 0, pxS = 0, pyS = 0; // pointer -0.5..0.5
+    let approachT = 0, approachS = 0;
 
     const measure = () => {
-      phone = window.innerWidth < 760;
+      const w = window.innerWidth;
+      phone = w < 760;
+      tablet = !phone && w < 1100;
       root.classList.toggle("d3-phone", phone);
+      root.classList.toggle("d3-tablet", tablet);
       if (!tour || !stage || !cam || !shell || phone) { poses = []; return; }
       const SW = stage.clientWidth, SH = stage.clientHeight;
-      const capW = Math.min(440, SW * 0.34);
-      const free = SW - capW - SW * 0.06; // room left beside the caption
-      const focusX = rtl ? free / 2 + SW * 0.01 : SW - free / 2 - SW * 0.01;
       const W = shell.offsetWidth, H = shell.offsetHeight;
+      // where the focused panel sits: beside the caption on desktop, above it on tablet
+      let fx: number, fy: number, fw: number, fh: number;
+      if (tablet) {
+        fx = SW / 2; fy = SH * 0.39; fw = SW * 0.82; fh = SH * 0.42;
+      } else {
+        const capW = Math.min(500, SW * 0.36);
+        const free = SW - capW - SW * 0.08;
+        fx = rtl ? free / 2 + SW * 0.02 : SW - free / 2 - SW * 0.02;
+        fy = SH * 0.53; fw = free * 0.86; fh = SH * 0.66;
+      }
+      stage.style.setProperty("--fx", `${fx.toFixed(0)}px`);
+      stage.style.setProperty("--fy", `${fy.toFixed(0)}px`);
       poses = STEPS.map((name, i) => {
         if (name === "shell") {
-          const s = Math.min((SW * 0.86) / W, (SH * 0.74) / H, 1);
-          return { x: SW / 2, y: SH * 0.53, s, rx: 10, ry: 0, cx: W / 2, cy: H / 2 };
+          // a tall, slightly tilted establishing shot; the lower edge falls into the floor shadow
+          const s = Math.min((SW * 0.8) / W, (SH * 1.0) / H, 1);
+          return { x: SW / 2, y: SH * 0.6, s, rx: 16, ry: 0, cx: W / 2, cy: H / 2 };
         }
-        const el = shell.querySelector<HTMLElement>(`[data-focus-target="${name}"]`);
-        if (!el) return { x: SW / 2, y: SH / 2, s: 0.8, rx: 0, ry: 0, cx: W / 2, cy: H / 2 };
-        const r = offsetIn(el, shell);
-        const s = clamp(Math.min((free * 0.8) / r.w, (SH * 0.64) / r.h), 0.55, 1.28);
+        const els = Array.from(shell.querySelectorAll<HTMLElement>(`[data-layer="${name}"]`));
+        if (!els.length) return { x: fx, y: fy, s: 0.8, rx: 0, ry: 0, cx: W / 2, cy: H / 2 };
+        // frame every element of the chapter's layer (e.g. analytics = KPI row + equity curve)
+        const boxes = els.map((el) => offsetIn(el, shell));
+        const x0 = Math.min(...boxes.map((b) => b.x)), y0 = Math.min(...boxes.map((b) => b.y));
+        const x1 = Math.max(...boxes.map((b) => b.x + b.w)), y1 = Math.max(...boxes.map((b) => b.y + b.h));
+        const r = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+        // the focused layer is lifted toward the viewer (CSS translateZ), which magnifies it about
+        // the perspective origin: compensate scale and position so it lands exactly in the frame
+        const lift = (name === "security" ? 200 : 150) + (LAYER_Z[name] ?? 2) * 0.6 * 60;
+        const m = PERSPECTIVE / (PERSPECTIVE - lift);
+        const ox = SW / 2, oy = SH * 0.44;
+        const s = clamp(Math.min(fw / r.w, fh / r.h), 0.45, 1.3) / m;
         const side = i % 2 ? 1 : -1;
-        return { x: focusX, y: SH * 0.52, s, rx: 5, ry: (rtl ? -1 : 1) * side * 9, cx: r.x + r.w / 2, cy: r.y + r.h / 2 };
+        return {
+          x: ox + (fx - ox) / m, y: oy + (fy - oy) / m, s, rx: 6,
+          ry: tablet ? side * 4 : (rtl ? -1 : 1) * (7 + side * 3),
+          cx: r.x + r.w / 2, cy: r.y + r.h / 2,
+        };
       });
     };
 
@@ -94,53 +179,105 @@ export function LandingDepth() {
       return { top, len: Math.max(1, tour.offsetHeight - window.innerHeight) };
     };
 
+    const play = (step: number) => {
+      if (!shell) return;
+      const name = STEPS[step];
+      if (name === "journal") {
+        shell.querySelectorAll<HTMLElement>('[data-layer="journal"] .tl-row').forEach((row, i) => {
+          row.style.setProperty("--ri", String(i));
+          row.classList.remove("d3-in"); void row.offsetWidth; row.classList.add("d3-in");
+        });
+      } else if (name === "analytics") {
+        const p = shell.querySelector<SVGPathElement>('[data-layer="analytics"] .eq-path');
+        if (p) {
+          p.style.transition = "none"; p.style.strokeDashoffset = "1400"; void p.getBoundingClientRect();
+          p.style.transition = "stroke-dashoffset 2s cubic-bezier(.45,.05,.2,1)"; p.style.strokeDashoffset = "0";
+        }
+        const panel = shell.querySelector<HTMLElement>('[data-layer="analytics"][data-chart]');
+        panel?.classList.remove("d3-draw"); void panel?.offsetWidth; panel?.classList.add("d3-draw");
+        shell.querySelectorAll<HTMLElement>(".db-kpis .k-gauge .v, .db-kpis .k-val b").forEach((el) => countUp(el));
+        shell.querySelectorAll<SVGCircleElement>(".db-kpis .k-gauge .fill").forEach((f) => {
+          const pct = parseFloat(f.dataset.pct ?? "0");
+          f.style.transition = "none"; f.style.strokeDashoffset = "163.4"; void f.getBoundingClientRect();
+          f.style.transition = ""; f.style.strokeDashoffset = (163.4 * (1 - pct / 100)).toFixed(1);
+        });
+        replayBars(shell.querySelectorAll<HTMLElement>(".db-kpis .k-bar i"), "width", "w", 120);
+      } else if (name === "coach") {
+        const ins = shell.querySelector<HTMLElement>('[data-layer="coach"] .ai-insight');
+        ins?.classList.remove("d3-type"); void ins?.offsetWidth; ins?.classList.add("d3-type");
+        replayBars(shell.querySelectorAll<HTMLElement>('[data-layer="coach"] .psy-track i'), "width", "w", 140);
+        shell.querySelectorAll<HTMLElement>('[data-layer="coach"] .psy-top span').forEach((el) => countUp(el, 1300));
+      } else if (name === "security") {
+        shell.querySelectorAll<HTMLElement>('[data-layer="security"] .sec-item').forEach((it, i) => {
+          it.style.setProperty("--ri", String(i));
+          it.classList.remove("d3-in"); void it.offsetWidth; it.classList.add("d3-in");
+        });
+      } else if (name === "growth") {
+        replayBars(shell.querySelectorAll<HTMLElement>('[data-layer="growth"] .cb i'), "height", "h", 55);
+      }
+    };
+
+    const setStep = (step: number) => {
+      if (!tour || step === lastStep) return;
+      lastStep = step;
+      const focus = STEPS[step];
+      tour.dataset.step = String(step);
+      tour.dataset.tint = TINTS[step];
+      layers.forEach((L) => {
+        const on = step > 0 && L.dataset.layer === focus;
+        L.classList.toggle("is-focus", on);
+        L.classList.toggle("is-dim", step > 0 && !on && L.dataset.layer !== "shell");
+      });
+      caps.forEach((c) => c.classList.toggle("on", Number(c.dataset.step) === step));
+      dots.forEach((d) => {
+        const g = Number(d.dataset.go);
+        d.classList.toggle("on", g === step);
+        d.classList.toggle("done", g < step);
+      });
+      if (step > 0) play(step);
+    };
+
     const applyTour = () => {
       if (!tour || !cam || !shell || !poses.length) return;
-      const vh = window.innerHeight;
-      const r = tour.getBoundingClientRect();
-      const len = Math.max(1, tour.offsetHeight - vh);
-      const t = clamp(-r.top / len);
-      // approach: the stage rises into view tilted back and exploded, then assembles
-      const approach = clamp(1 - r.top / vh); // 0 when the tour top is one screen below, 1 when pinned
       const n = STEPS.length - 1;
-      const u = clamp(t / 0.94) * n; // last 6% of the scroll holds the final chapter
+      const u = clamp(tS / 0.94) * n; // the last 6% of the scroll holds the final chapter
       const i = Math.min(n - 1, Math.floor(u));
       const f = u - i;
-      const e = smooth((f - 0.3) / 0.6); // hold the first 30% of every segment
+      const e = ease((f - 0.22) / 0.62); // hold ~22% at each chapter, then one continuous move
       const A = poses[i], B = poses[i + 1];
       if (!A || !B) return;
+      const arc = Math.sin(e * Math.PI); // 0 at both ends, 1 mid-move
+      // dolly: pull back mid-move and push in on arrival (a crane between two shots)
+      const dolly = 1 - arc * 0.16;
       const p: Pose = {
-        x: lerp(A.x, B.x, e), y: lerp(A.y, B.y, e), s: lerp(A.s, B.s, e),
-        rx: lerp(A.rx, B.rx, e), ry: lerp(A.ry, B.ry, e), cx: lerp(A.cx, B.cx, e), cy: lerp(A.cy, B.cy, e),
+        x: lerp(A.x, B.x, e), y: lerp(A.y, B.y, e) + arc * 18, s: lerp(A.s, B.s, e) * dolly,
+        rx: lerp(A.rx, B.rx, e) + arc * 5, ry: lerp(A.ry, B.ry, e), cx: lerp(A.cx, B.cx, e), cy: lerp(A.cy, B.cy, e),
       };
-      // during approach add extra tilt + push-back
-      const rise = 1 - smooth(approach);
-      const rx = p.rx + rise * 26;
-      const z = -rise * 260;
-      // a gentle orbit mid-transition so the move reads as a camera, not a slide
-      const orbit = Math.sin(e * Math.PI) * (i % 2 ? 1 : -1) * 4;
+      // approach: the stage rises into view tilted back and exploded, then assembles
+      const rise = 1 - ease(approachS);
+      const orbit = arc * (i % 2 ? 1 : -1) * (tablet ? 3 : 7);
+      const rx = p.rx + rise * 28 + (fine ? -pyS * 3 : 0);
+      const ry = p.ry + orbit + (fine ? pxS * 4 : 0);
+      const z = -rise * 300 - arc * 60;
       cam.style.transform =
         `translate3d(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px,${z.toFixed(1)}px) ` +
-        `rotateX(${rx.toFixed(2)}deg) rotateY(${(p.ry + orbit).toFixed(2)}deg) scale(${p.s.toFixed(4)}) ` +
+        `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${p.s.toFixed(4)}) ` +
         `translate3d(${(-p.cx).toFixed(1)}px,${(-p.cy).toFixed(1)}px,0)`;
       // explode: fully apart while rising, settled on the overview, slightly apart while touring
-      const settled = i === 0 ? lerp(0.15, 0.55, e) : 0.55;
-      const ex = Math.max(rise * 1.4, settled);
+      const settled = i === 0 ? lerp(0.2, 0.6, e) : 0.6 + arc * 0.35;
+      const ex = Math.max(rise * 1.5, settled);
       shell.style.setProperty("--ex", ex.toFixed(3));
-
-      const step = e > 0.5 ? i + 1 : i;
-      if (step !== lastStep) {
-        lastStep = step;
-        const focus = STEPS[step];
-        tour.dataset.step = String(step);
-        layers.forEach((L) => {
-          const on = step > 0 && L.dataset.layer === focus;
-          L.classList.toggle("is-focus", on);
-          L.classList.toggle("is-dim", step > 0 && !on && L.dataset.layer !== "shell");
-        });
-        caps.forEach((c) => c.classList.toggle("on", Number(c.dataset.step) === step));
-        dots.forEach((d) => d.classList.toggle("on", Number(d.dataset.go) === step));
-      }
+      // specular sheen sweeps across the glass as the camera turns
+      shell.style.setProperty("--sheen", ((u % 1) * 160 - 30).toFixed(1) + "%");
+      tour.style.setProperty("--arc", arc.toFixed(3));
+      tour.style.setProperty("--rise", rise.toFixed(3));
+      // chapter rail progress: each chapter's own fill
+      dots.forEach((d) => {
+        const g = Number(d.dataset.go);
+        const k = clamp(u - (g - 1) + 0.5, 0, 1);
+        d.style.setProperty("--seg", k.toFixed(3));
+      });
+      setStep(e > 0.5 ? i + 1 : i);
     };
 
     const applyDepth = () => {
@@ -157,33 +294,93 @@ export function LandingDepth() {
         el.style.setProperty("--dp", (q * k).toFixed(3));
         el.style.setProperty("--da", (Math.abs(q) * k).toFixed(3));
       }
-      if (hero) {
-        const hp = clamp(window.scrollY / Math.max(1, hero.offsetHeight * 0.9));
-        hero.style.setProperty("--hp", (hp * (phone ? 0.5 : 1)).toFixed(3));
+    };
+
+    const readTargets = () => {
+      const vh = window.innerHeight;
+      if (hero) hT = clamp(window.scrollY / Math.max(1, hero.offsetHeight * 0.9)) * (phone ? 0.5 : 1);
+      if (tour) {
+        const r = tour.getBoundingClientRect();
+        const len = Math.max(1, tour.offsetHeight - vh);
+        tT = clamp(-r.top / len);
+        approachT = clamp(1 - r.top / vh);
       }
     };
 
+    // one rAF loop that only runs while something is still settling
     let raf = 0;
-    const frame = () => { raf = 0; applyDepth(); applyTour(); };
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(frame); };
-    const onResize = () => { measure(); lastStep = -1; onScroll(); };
+    let last = 0;
+    const tick = (now: number) => {
+      raf = 0;
+      const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
+      last = now;
+      const k = 1 - Math.exp(-dt * 7.5); // critically-damped-ish follow (~130ms time constant)
+      const kp = 1 - Math.exp(-dt * 4);
+      tS += (tT - tS) * k;
+      hS += (hT - hS) * k;
+      approachS += (approachT - approachS) * k;
+      pxS += (pxT - pxS) * kp;
+      pyS += (pyT - pyS) * kp;
+      applyDepth();
+      if (hero) {
+        hero.style.setProperty("--hp", hS.toFixed(4));
+        hero.style.setProperty("--px", pxS.toFixed(4));
+        hero.style.setProperty("--py", pyS.toFixed(4));
+      }
+      const tourVisible = tour ? (() => { const r = tour.getBoundingClientRect(); return r.bottom > -50 && r.top < window.innerHeight + 50; })() : false;
+      if (tourVisible) applyTour();
+      const moving = Math.abs(tT - tS) > 0.0004 || Math.abs(hT - hS) > 0.0004 || Math.abs(approachT - approachS) > 0.0004 ||
+        Math.abs(pxT - pxS) > 0.001 || Math.abs(pyT - pyS) > 0.001;
+      if (moving) raf = requestAnimationFrame(tick); else last = 0;
+    };
+    const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    const onScroll = () => { readTargets(); kick(); };
+    const onResize = () => { measure(); lastStep = -1; readTargets(); tS = tT; hS = hT; approachS = approachT; kick(); };
+    const onPointer = (ev: PointerEvent) => {
+      if (!fine || phone) return;
+      pxT = ev.clientX / window.innerWidth - 0.5;
+      pyT = ev.clientY / window.innerHeight - 0.5;
+      kick();
+    };
 
     const onDot = (ev: Event) => {
       const b = (ev.currentTarget as HTMLElement);
       const go = Number(b.dataset.go || 0);
       const { top, len } = tourRange();
       const n = STEPS.length - 1;
-      window.scrollTo({ top: top + (go / n) * 0.94 * len - 2, behavior: "smooth" });
+      window.scrollTo({ top: top + ((go - 0.5 + 0.42) / n) * 0.94 * len, behavior: "smooth" });
     };
     dots.forEach((d) => d.addEventListener("click", onDot));
 
+    // magnetic, glowing primary CTAs (desktop pointer only)
+    const magnets = fine
+      ? Array.from(document.querySelectorAll<HTMLElement>(".hero .btn-gold, .cta-band .btn-gold, [data-magnetic]"))
+      : [];
+    const magMove = (ev: PointerEvent) => {
+      const el = ev.currentTarget as HTMLElement;
+      const r = el.getBoundingClientRect();
+      const x = ev.clientX - r.left, y = ev.clientY - r.top;
+      el.style.setProperty("--mx", `${x}px`);
+      el.style.setProperty("--my", `${y}px`);
+      el.style.translate = `${((x / r.width - 0.5) * 8).toFixed(1)}px ${((y / r.height - 0.5) * 6).toFixed(1)}px`;
+    };
+    const magLeave = (ev: PointerEvent) => { (ev.currentTarget as HTMLElement).style.translate = ""; };
+    magnets.forEach((m) => {
+      m.classList.add("d3-mag");
+      m.addEventListener("pointermove", magMove);
+      m.addEventListener("pointerleave", magLeave);
+    });
+
     measure();
-    frame();
+    readTargets();
+    tS = tT; hS = hT; approachS = approachT;
+    kick();
     // fonts/images can change panel boxes after first paint
     const late = window.setTimeout(onResize, 900);
     document.fonts?.ready.then(onResize).catch(() => undefined);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
+    window.addEventListener("pointermove", onPointer, { passive: true });
     const onReduce = () => { if (reduce.matches) window.location.reload(); };
     reduce.addEventListener?.("change", onReduce);
 
@@ -192,9 +389,14 @@ export function LandingDepth() {
       if (raf) cancelAnimationFrame(raf);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
+      window.removeEventListener("pointermove", onPointer);
       reduce.removeEventListener?.("change", onReduce);
       dots.forEach((d) => d.removeEventListener("click", onDot));
-      root.classList.remove("d3", "d3-phone");
+      magnets.forEach((m) => {
+        m.removeEventListener("pointermove", magMove);
+        m.removeEventListener("pointerleave", magLeave);
+      });
+      root.classList.remove("d3", "d3-phone", "d3-tablet");
     };
   }, []);
   return null;

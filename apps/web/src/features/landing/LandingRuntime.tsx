@@ -230,46 +230,20 @@ export function LandingRuntime() {
         H = c.height;
       });
       const TAU = Math.PI * 2;
-      const R = (x: number, y: number, z: number) => ({ x, y, z });
-      const rotX = (p: { x: number; y: number; z: number }, a: number) => {
-        const co = Math.cos(a),
-          s = Math.sin(a);
-        return { x: p.x, y: p.y * co - p.z * s, z: p.y * s + p.z * co };
-      };
-      const rotY = (p: { x: number; y: number; z: number }, a: number) => {
-        const co = Math.cos(a),
-          s = Math.sin(a);
-        return { x: p.x * co + p.z * s, y: p.y, z: -p.x * s + p.z * co };
-      };
-      const project = (p: { x: number; y: number; z: number }, f: number, w: number, h: number) => {
-        const s = f / (f + p.z);
-        return { x: w / 2 + p.x * s, y: h / 2 + p.y * s, s };
-      };
-      const ringPts = (n: number, r: number, ty: number) => {
-        const pts: { x: number; y: number; z: number }[] = [];
-        for (let i = 0; i < n; i++) {
-          const a = (i / n) * TAU;
-          let p = R(Math.cos(a) * r, 0, Math.sin(a) * r);
-          p = rotX(p, ty);
-          pts.push(p);
-        }
-        return pts;
-      };
-      const stars = Array.from({ length: 220 }, () => ({
+      const stars = Array.from({ length: 140 }, () => ({
         x: Math.random(),
         y: Math.random(),
         z: Math.random(),
         s: 0.4 + Math.random() * 1.6,
         tw: Math.random() * TAU,
       }));
-      const dust = Array.from({ length: 50 }, () => ({
+      const dust = Array.from({ length: 28 }, () => ({
         x: Math.random(),
         y: Math.random(),
         r: 0.6 + Math.random() * 1.6,
         sp: 0.00025 + Math.random() * 0.0006,
         ph: Math.random() * TAU,
       }));
-      const rings = [ringPts(90, Math.min(W, H) * 0.42, 0.5), ringPts(70, Math.min(W, H) * 0.56, 1.1)];
       let t = 0;
       let vis = true;
       try {
@@ -285,7 +259,7 @@ export function LandingRuntime() {
             const x = st.x * W,
               y = ((st.y * H - (t * 8 * st.z) % H) + H) % H;
             st.tw += 0.04;
-            const a = 0.15 + Math.abs(Math.sin(st.tw)) * 0.5;
+            const a = 0.08 + Math.abs(Math.sin(st.tw)) * 0.34;
             ctx.fillStyle = `rgba(240,214,124,${(a * (1 - st.z * 0.6)).toFixed(3)})`;
             ctx.beginPath();
             ctx.arc(x, y, st.s * (1 - st.z * 0.5), 0, TAU);
@@ -300,43 +274,8 @@ export function LandingRuntime() {
             ctx.arc(d.x * W, d.y * H, d.r, 0, TAU);
             ctx.fill();
           }
-          for (let ri = 0; ri < rings.length; ri++) {
-            const ring = rings[ri]!;
-            const dir = ri % 2 ? 1 : -1;
-            ctx.beginPath();
-            for (let i = 0; i < ring.length; i++) {
-              let p = rotY(ring[i]!, t * dir * (0.3 + ri * 0.15) + ri * 2);
-              p = rotX(p, 0.35 + ri * 0.25);
-              const pr = project(p, Math.min(W, H) * 1.6, W, H);
-              if (i === 0) ctx.moveTo(pr.x, pr.y);
-              else ctx.lineTo(pr.x, pr.y);
-            }
-            ctx.closePath();
-            ctx.strokeStyle = `rgba(212,175,55,${(0.1 + 0.05 * ri).toFixed(2)})`;
-            ctx.lineWidth = 1.2;
-            ctx.stroke();
-          }
-          const f = Math.min(W, H) * 2.2;
-          ctx.strokeStyle = "rgba(212,175,55,.07)";
-          ctx.lineWidth = 1;
-          for (let i = -9; i <= 9; i++) {
-            const a = i / 9;
-            const p1 = project(R(a * Math.min(W, H) * 0.9, 0, -Math.min(W, H) * 0.8), f, W, H);
-            const p2 = project(R(a * Math.min(W, H) * 0.9, 0, Math.min(W, H) * 1.2), f, W, H);
-            ctx.beginPath();
-            ctx.moveTo(p1.x, p1.y);
-            ctx.lineTo(p2.x, p2.y);
-            ctx.stroke();
-          }
-          for (let i = 0; i <= 10; i++) {
-            const a = i / 10;
-            const p1 = project(R(-Math.min(W, H) * 0.9, 0, -Math.min(W, H) * 0.8 + a * Math.min(W, H) * 2), f, W, H);
-            const p2 = project(R(Math.min(W, H) * 0.9, 0, -Math.min(W, H) * 0.8 + a * Math.min(W, H) * 2), f, W, H);
-            ctx.beginPath();
-            ctx.moveTo(p1.x, p1.y);
-            ctx.lineTo(p2.x, p2.y);
-            ctx.stroke();
-          }
+          // (2026-12-22 premium pass) the two wire rings and the y=0 floor grid were removed:
+          // seen edge-on the grid collapsed into a stray gold horizontal line across the hero.
         }
         requestAnimationFrame(frame);
       };

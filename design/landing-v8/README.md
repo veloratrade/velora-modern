@@ -69,7 +69,68 @@ no screenshots, so every word stays real, sharp, selectable text in both locales
   longer shows a second copy on desktop.
 - «دادهٔ نمونه» tag on the hero dashboard and on the tour stage. All dashboard numbers are sample data.
 
-## Previews
+## Premium pass (2026-12-22, second commit)
+
+The owner asked for "much more professional, use your own creativity", with full freedom on visuals
+and the product-explaining content kept intact. Same concept (the real dashboard is the hero, in 3D);
+no copy, catalog key, section order or component was replaced.
+
+**Critique of the first pass** (what read as cheap): a stray gold line across the hero (the canvas
+floor grid seen edge-on) and two spinning wire rings; flat navy panels with no light; captions in a
+boxed tooltip card; a camera that stopped and slid instead of moving like one shot; panels cut by the
+viewport (the lifted layer's perspective magnification was not accounted for); numbers in monospace
+(legacy Segoe/Arial/monospace stack); nothing on screen "alive" once a chapter landed; tablet
+(760–1100 px) showed a one-column dashboard with no captions; "Win Rate" chip and EN logo wrapping.
+
+**What changed**
+
+- New `apps/web/src/features/landing/styles/landing-premium.css` (imported after `landing-3d.css`).
+  The tour rules moved there from `landing-3d.css`.
+- **Camera** (`LandingDepth.tsx`): scroll progress is spring-smoothed in one rAF loop that sleeps when
+  settled (no scroll hijacking, no library). Each chapter move is one eased shot: hold, then pull back
+  (dolly ~16%), swing (orbit), push in. Desktop pointer adds a small parallax to the camera and hero.
+  Poses frame *every* element of a chapter's layer (analytics = KPI row + equity curve) and compensate
+  for the focused layer's translateZ magnification about the perspective origin, so the panel lands
+  exactly in its frame.
+- **Light and material**: obsidian glass panels with a thin gold gradient edge, a specular sheen that
+  sweeps across the glass as the camera turns (`--sheen`), soft rim light in the chapter tint on the
+  focused panel, a tinted volumetric glow + top beam behind the focus, a dark floor, a vignette, and
+  depth of field (blur + dim + desaturate) on everything out of focus.
+- **Chapter tints** (owner allowed colour beyond gold): 01 ثبت emerald (sync), 02 تحلیل gold,
+  03 مربی هوش مصنوعی violet (AI), 04 امنیت steel blue (vault), 05 رشد warm gold. Used only for light,
+  rim, kicker, rail progress and the security icons. Gains/losses use a cleaner green/red.
+- **Living data**: when a chapter lands, its real panel replays: journal rows rise in one by one;
+  equity curve redraws + KPI numbers count up + gauges and bars refill; the AI coach insight "types"
+  in (clip reveal, bidi-safe) and psychology bars refill; security checks tick in; monthly bars rise.
+- **Captions**: no card. Large ghost chapter numeral, kicker `01 / 05 —— ثبت`, a bigger headline
+  (`text-wrap: balance`), body at 46ch, staggered masked line reveal. **Rail**: slim glass bar,
+  per-chapter progress fill in the chapter tint, clickable.
+- **Hero**: canvas rings and floor grid removed (fixes the gold horizontal line), fewer/softer stars;
+  conic rings replaced by soft light and a floor reflection; bigger balanced headline; deeper exploded
+  assembly with a focus pull; float chips parallax with the pointer; "Win Rate 68%" chip fixed (the
+  legacy `.float-chip span{display:block}` split the digit-isolation span) and kept in LTR order.
+  The hero frame no longer has an opaque background (with preserve-3d it hid tilting layers).
+- **Type**: numerals in Geist (self-hosted) on the landing instead of the legacy monospace fallback;
+  Persian always falls through to Estedad. Larger section titles. Magnetic, pointer-lit primary CTAs.
+- **Header**: logo no longer crowds the first nav link in EN; glass header on scroll.
+- **Tablet (760–1099 px)**: `html.d3-tablet`; sticky tour with the focused panel above and the caption
+  docked under it on a bottom scrim.
+- **Phone / reduced motion**: unchanged structure (flat dashboard + caption list), captions restyled
+  as tinted glass cards. `prefers-reduced-motion` stays flat and calm.
+- Performance: per-frame work is a handful of CSS variables and one transform; layers animate with
+  transform/opacity/filter only; `will-change` only on the camera. The blur on dimmed panels is the
+  most expensive piece; drop it in `landing-premium.css` (`.is-dim` filter) if a low-end device drops frames.
+
+**Previews** (`previews/`, rendered from `next build` + `next start`): `desktop-ch0-hero` … `ch5-growth`
+and `desktop-ch0b-overview` at 1440×900; `en-*`; `tablet-1024-ch1`, `tablet-820-ch3`; `phone-*` at
+390×844; `reduced-motion`; `scroll-tour.mp4` (1280×800, 30 fps, 28 s). The video is recorded
+deterministically with Chromium begin-frame control (`tools/rec2.mjs`: one screenshot per virtual
+1/30 s, so it is smooth regardless of the capture machine); stills with `tools/shot3.mjs`.
+
+**Still open**: real-device checks (Safari 3D + backdrop blur, low-end Android), a Lighthouse/INP
+pass, the emoji tofu in the AI chat chips on Linux headless (font only), and the `parity/` specs.
+
+## Previews (first pass)
 
 `previews/`: desktop 1440×900 chapters (`desktop-ch0` to `ch5`), phone 390×844, and
 `scroll-tour.mp4` (about 22s, 1280×800). They were rendered from `next build` + `next start` with
@@ -82,8 +143,7 @@ Playwright installed in a scratch folder).
   into `"Segoe UI", Roboto, Arial, ui-monospace` fall back to monospace in these previews. On
   Windows and macOS they render in Segoe or Arial. The tour captions use Geist. The emoji in the
   AI chat chips show as tofu for the same reason.
-- The hero's gold horizontal line comes from the existing `#bg3d` canvas ring (seen edge-on). It is
-  unchanged.
+- (Fixed in the premium pass) the hero's gold horizontal line from the `#bg3d` canvas floor grid.
 - Tour length (`560vh`) and camera poses are tuned for 1280 to 1920 px desktops. Tablets between
   760 and 1100 px use the same sticky tour and should be checked on a device.
 - The `parity/` legacy-parity specs were not run (they need the full stack). The landing DOM gained
