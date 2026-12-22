@@ -1,0 +1,72 @@
+name: Bale Notify
+
+# Automatically reports every CI/build run (push, PR, manual) to Bale
+# using BALE_BOT_TOKEN and BALE_CHAT_ID. Edit the list below to watch more workflows.
+
+on:
+  workflow_run:
+    workflows:
+      - "ci"
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send run report to Bale
+        env:
+          BALE_BOT_TOKEN: ${{ secrets.BALE_BOT_TOKEN }}
+          BALE_CHAT_ID: ${{ secrets.BALE_CHAT_ID }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          WF_NAME: ${{ github.event.workflow_run.name }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          EVENT: ${{ github.event.workflow_run.event }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          COMMIT_MSG: ${{ github.event.workflow_run.head_commit.message }}
+          ACTOR: ${{ github.event.workflow_run.actor.login }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          STARTED: ${{ github.event.workflow_run.run_started_at }}
+          UPDATED: ${{ github.event.workflow_run.updated_at }}
+        run: |
+          set -euo pipefail
+          if [ -z "${BALE_BOT_TOKEN:-}" ] || [ -z "${BALE_CHAT_ID:-}" ]; then
+            echo "::warning::BALE secrets missing; skipping"; exit 0
+          fi
+          case "$CONCLUSION" in
+            success) ICON="✅"; FA="موفق";;
+            failure) ICON="❌"; FA="ناموفق";;
+            cancelled) ICON="⚪️"; FA="لغو شد";;
+            *) ICON="⚠️"; FA="$CONCLUSION";;
+          esac
+          DUR=$(( $(date -d "$UPDATED" +%s) - $(date -d "$STARTED" +%s) ))
+          JOBS=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+            --jq '.jobs[] | (if .conclusion=="success" then "✅" elif .conclusion=="failure" then "❌" elif .conclusion=="skipped" then "⏭" else "⚪️" end) + " " + .name' || true)
+          FAILED=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion=="failure") | .name as $j | .steps[] | select(.conclusion=="failure") | "• " + $j + " → " + .name' || true)
+          MSG="$ICON $WF_NAME: $FA
+          📦 $REPO
+          🌿 $BRANCH · ${SHA:0:7} · $EVENT
+          👤 $ACTOR · ⏱ $((DUR/60))m $((DUR%60))s
+          📝 $(printf '%s' "$COMMIT_MSG" | head -n1 | cut -c1-200)
+
+          $JOBS"
+          if [ -n "$FAILED" ]; then MSG="$MSG
+
+          مرحله‌های خطادار:
+          $FAILED"; fi
+          MSG="$MSG
+
+          🔗 $RUN_URL"
+          MSG=$(printf '%s' "$MSG" | sed 's/^ *//' | cut -c1-3900)
+          resp=$(curl -sS --retry 3 -X POST "https://tapi.bale.ai/bot${BALE_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${BALE_CHAT_ID}" --data-urlencode "text=$MSG")
+          echo "$resp" | jq -e '.ok == true' >/dev/null || { echo "::error::Bale failed: $(echo "$resp" | jq -c '{ok,description}')"; exit 1; }
+
