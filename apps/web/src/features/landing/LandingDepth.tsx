@@ -222,8 +222,9 @@ export function LandingDepth() {
       let fx: number, fy: number, fw: number, fh: number;
       let capEdge = 0; // the caption's inner edge (desktop): narrow panels sit next to it, not far across the screen
       const top = 74, bottom = SH - 100;
+      // tablet: the frame starts under the «دادهٔ نمونه» chip, and ends above each chapter's own caption (below)
+      const tTop = 124, tBottom = SH > SW ? SH * 0.74 : SH * 0.58;
       if (tablet) {
-        const tTop = 92, tBottom = SH * 0.58;
         fx = SW / 2; fy = (tTop + tBottom) / 2; fw = SW * 0.88; fh = tBottom - tTop;
       } else {
         const capW = Math.min(440, SW * 0.31);
@@ -248,18 +249,24 @@ export function LandingDepth() {
       scene?.resize();
       stage.style.setProperty("--fx", `${fx.toFixed(0)}px`);
       stage.style.setProperty("--fy", `${fy.toFixed(0)}px`);
+      const fyAll = fy, fhAll = fh;
       poses = STEPS.map((name, i) => {
         if (name === "shell") {
           // Pro pass: the establishing shot reads. Near 1:1 scale (dashboard text at its real size),
           // a gentle tilt, framed on the top of the dashboard (header, KPIs, equity curve); the lower
           // panels run into the floor shadow instead of shrinking the whole slab to fit.
-          const s = Math.min((SW * (tablet ? 0.94 : 0.86)) / W, 1);
+          // Pro pass r2: the crop ends under the equity curve (KPIs + curve whole), not mid-panel, so the
+          // establishing shot shows the curve from its start; the lower panels still fall into the floor.
           const topY = tablet ? 96 : 104;
+          const an = Array.from(shell.querySelectorAll<HTMLElement>('[data-layer="analytics"]')).map((el) => offsetIn(el, shell));
+          const anBottom = an.length ? Math.max(...an.map((b) => b.y + b.h)) + 24 : H;
+          const room = SH - topY - (tablet ? 96 : 120);
+          const s = clamp(Math.min((SW * (tablet ? 0.94 : 0.86)) / W, room / anBottom, 1), 0.7, 1);
           const cy = Math.min(H / 2, (SH * 0.5) / s);
           return { x: SW / 2, y: topY + cy * s, s, rx: 7, ry: 0, cx: W / 2, cy };
         }
         const els = Array.from(shell.querySelectorAll<HTMLElement>(`[data-layer="${name}"]`));
-        if (!els.length) return { x: fx, y: fy, s: 0.8, rx: 0, ry: 0, cx: W / 2, cy: H / 2 };
+        if (!els.length) return { x: fx, y: fyAll, s: 0.8, rx: 0, ry: 0, cx: W / 2, cy: H / 2 };
         // frame every element of the chapter's layer (e.g. analytics = KPI row + equity curve)
         const boxes = els.map((el) => offsetIn(el, shell));
         const x0 = Math.min(...boxes.map((b) => b.x)), y0 = Math.min(...boxes.map((b) => b.y));
@@ -270,11 +277,22 @@ export function LandingDepth() {
         const lift = liftOf(name, HOLD_EX);
         const m = PERSPECTIVE / (PERSPECTIVE - lift);
         const ox = SW / 2, oy = SH * 0.44;
+        // Pro pass r2: on tablet the docked caption differs in height per chapter (05 carries a CTA), so the frame
+        // ends 28px above this chapter's caption instead of at a fixed 58% of the screen.
+        let fy = fyAll, fh = fhAll;
+        if (tablet) {
+          const cap = tour.querySelector<HTMLElement>(`.tour-cap[data-step="${i}"]`);
+          const ct = cap ? cap.getBoundingClientRect().top - stage.getBoundingClientRect().top : tBottom;
+          const b = Math.max(tTop + 160, Math.min(tBottom, ct - 28));
+          fy = (tTop + b) / 2; fh = b - tTop;
+        }
         // tall, narrow panels (journal, coach) would fill only ~a quarter of the screen if framed whole:
         // push in closer and keep their top (where the trade sits) in frame; the last rows fall into the floor shadow
         const crop = (name === "journal" || name === "coach") && fh / r.h < fw / r.w ? (tablet ? 1.12 : 1.3) : 1;
         const k = clamp(Math.min(fw / r.w, (crop * fh) / r.h), 0.45, 1.6);
         const cyc = r.h * k > fh + 1 ? r.y + (fh - 8) / k / 2 : r.y + r.h / 2;
+        // tablet: a panel shorter than its frame sits nearer its caption, so the two read as one group
+        if (tablet) { const h = Math.min(fh, r.h * k); fy = tTop + (fh - h) * 0.65 + h / 2; }
         const s = k / m;
         const side = i % 2 ? 1 : -1;
         // compose panel + caption as one group: a narrow panel moves toward the caption
@@ -463,6 +481,7 @@ export function LandingDepth() {
         // its anchor and is gone well before it lands, so it never lies over a panel's text.
         trailIn = clamp((e - 0.05) / 0.15);
         trailOut = 1 - clamp((e - 0.55) / 0.17);
+        trailLayers = [STEPS[i]!, STEPS[i + 1]!].filter((n) => n !== "shell");
       }
       if (scene) {
         const SW = stage!.clientWidth, SH = stage!.clientHeight;
@@ -474,6 +493,7 @@ export function LandingDepth() {
     // light trail behind the travelling trade (screen space, fades in ~0.45 s)
     let tokenVis = 0;
     let trailIn = 0, trailOut = 0;
+    let trailLayers: string[] = [];
     const TRAIL_MS = 380;
     const drawTrail = (now: number) => {
       if (!trailCtx || !trailCv || !stage) return false;
@@ -489,11 +509,19 @@ export function LandingDepth() {
       trailCtx.clearRect(0, 0, trailCv.width, trailCv.height);
       if (trail.length < 2) return trail.length > 0;
       trailCtx.lineCap = "round";
+      // Pro pass r2: the trail is light in open air only. Segments over the panel the trade leaves or the one it
+      // flies to (their screen boxes, padded) are not drawn, so it can never lie on their text (trail.mjs checks this).
+      const sr0 = stage.getBoundingClientRect();
+      const boxes = trailLayers.flatMap((n) => Array.from(shell?.querySelectorAll<HTMLElement>(`[data-layer="${n}"]`) ?? []))
+        .map((el) => el.getBoundingClientRect()).filter((q) => q.width > 0)
+        .map((q) => ({ l: q.left - sr0.left - 10, t: q.top - sr0.top - 10, r: q.right - sr0.left + 10, b: q.bottom - sr0.top + 10 }));
+      const inBox = (x: number, y: number) => boxes.some((q) => x > q.l && x < q.r && y > q.t && y < q.b);
       // additive light only: a translucent gold stroke over bright glass read as a dark outline
       trailCtx.globalCompositeOperation = "lighter";
       for (let pass = lite ? 1 : 0; pass < 2; pass++) {
         for (let j = 1; j < trail.length; j++) {
           const p0 = trail[j - 1]!, p1 = trail[j]!;
+          if (inBox(p0.x, p0.y) || inBox(p1.x, p1.y)) continue;
           const age = clamp((now - p1.t) / TRAIL_MS);
           const head = j / (trail.length - 1);
           const a = (1 - age) * head * Math.min(p0.g, p1.g) * trailOut;

@@ -11,9 +11,9 @@ for (const id of (process.env.IDS || 'features,ai,how,security,pricing,compare,f
   const y = await p.evaluate(id => { const e = document.getElementById(id); return e ? e.getBoundingClientRect().top + scrollY - 70 : -1; }, id);
   if (y < 0) continue;
   // step through so reveal observers fire
-  for (let k = 3; k >= 0; k--) { await p.evaluate(v => window.scrollTo(0, v), y - k * 250); await p.waitForTimeout(250); }
+  for (let k = 3; k >= 0; k--) { await p.evaluate(v => window.scrollTo({ top: v, behavior: 'instant' }), y - k * 250); await p.waitForTimeout(250); }
   await p.waitForTimeout(1600);
   await p.screenshot({ path: `${out}/${pre}-${id}.png` }); console.log('shot', id);
 }
-if (!process.env.IDS) { await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await p.waitForTimeout(1500); await p.screenshot({ path: `${out}/${pre}-footer.png` }); }
+if (!process.env.IDS || process.env.FOOT) { await p.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' })); await p.waitForTimeout(1500); await p.screenshot({ path: `${out}/${pre}-footer.png` }); }
 await b.close();

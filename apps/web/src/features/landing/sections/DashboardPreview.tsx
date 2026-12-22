@@ -445,6 +445,12 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
                     </div>
                     {" "}
                     <div className="cons-bars" data-avg={ta("landing.tour.chart.average")}>
+                      {/* tour only: the y-axis the close-up starts at 50 (labelled, so the scale stays honest) */}
+                      <div className="cons-axis" aria-hidden="true">
+                        <span><i>{d("100")}</i></span>
+                        <span><i>{d("75")}</i></span>
+                        <span><i>{d("50")}</i></span>
+                      </div>
                       {" "}
                       <div className="cb" data-score="62">
                         <i data-h="62" />

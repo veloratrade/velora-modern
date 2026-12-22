@@ -191,3 +191,109 @@ html.d3:not(.d3-phone):not(.d3-tablet) .tour-vignette::after {
 }
 html.d3:not(.d3-phone):not(.d3-tablet) .tour[data-step="0"] .tour-vignette::before { opacity: 0; }
 html.d3:not(.d3-phone):not(.d3-tablet) .tour[data-step="0"] .tour-vignette::after { opacity: 1; }
+
+/* =====================================================================================
+   Pro pass round 2 (2026-12-23)
+   ===================================================================================== */
+
+/* ---- chapter 05: an honest close-up scale. The tour chart starts its y-axis at 50 (labelled 50 / 75 / 100),
+   so a 62 → 88 year reads as growth instead of twelve equal columns. Done with geometry only: each column is
+   twice the plot height, sits one plot-height below the floor and is clipped there, so a value v shows
+   (v − 50) / 50 of the plot. The data attributes and the replay are untouched. */
+.cons-axis { display: none; }
+html.d3:not(.d3-phone) .tour .cons-bars {
+  background: linear-gradient(170deg, rgba(255, 255, 255, .03), rgba(255, 255, 255, .008)) !important;
+  padding-inline-start: 48px !important;
+}
+html.d3:not(.d3-phone) .tour .cons-bars .cb {
+  height: 200% !important; translate: 0 50%;
+  clip-path: inset(-240px -40px 50% -40px);
+}
+html.d3:not(.d3-phone) .tour .cons-axis {
+  display: flex; flex-direction: column; justify-content: space-between;
+  position: absolute; inset: 24px 0 0 0; z-index: 0; pointer-events: none;
+}
+html.d3:not(.d3-phone) .tour .cons-axis span { position: relative; display: block; height: 0; border-top: 1px solid rgba(255, 255, 255, .07); }
+html.d3:not(.d3-phone) .tour .cons-axis span:last-child { border-top-color: rgba(255, 255, 255, .14); }
+html.d3:not(.d3-phone) .tour .cons-axis i {
+  position: absolute; top: -8px; font: 500 11px/16px 'Geist', sans-serif; font-style: normal;
+  color: #7a7464; direction: ltr; unicode-bidi: isolate; letter-spacing: .02em;
+}
+html[dir="rtl"].d3:not(.d3-phone) .tour .cons-axis i { right: 14px; }
+html[dir="ltr"].d3:not(.d3-phone) .tour .cons-axis i { left: 14px; }
+/* the dashed average (77) on the new scale: 24px + (1 − 0.54) × plot */
+html.d3:not(.d3-phone):not(.d3-tablet) .tour .cons-bars::before { top: 219px !important; inset-inline: 48px 24px; }
+/* tablet: the chart height follows the viewport height, so on a landscape tablet the panel stays wide and is
+   framed larger above the docked caption (300px left it small at 1024×768) */
+html.d3.d3-tablet .tour .cons-bars { --cbh: clamp(196px, 26vh, 300px); height: var(--cbh) !important; }
+html.d3.d3-tablet .tour .cons-bars::before { top: calc(24px + (var(--cbh) - 24px) * .46) !important; inset-inline: 48px 24px; }
+/* quarter labels sit under their three columns */
+html.d3:not(.d3-phone) .tour .db-panel.wide .cons-quarters { inset-inline: 64px 40px; font-size: 11px; color: #6f6a5c; }
+
+/* ---- header: a compact primary action, same weight as the nav, no glow */
+html:has(#bg3d) #header .nav-cta {
+  min-height: 36px; padding: 0 16px !important; font-size: 13.5px; font-weight: 600; gap: 8px;
+  background: linear-gradient(180deg, #efd27a, #d8b247) !important;
+  border-color: rgba(255, 240, 180, .55) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 1px 2px rgba(0, 0, 0, .4) !important;
+}
+html:has(#bg3d) #header .nav-cta:hover { translate: 0; transform: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 6px 16px -6px rgba(212, 175, 55, .5) !important; }
+html:has(#bg3d) #header .nav-cta::before { display: none; }
+html:has(#bg3d) #header .nav-cta svg { width: 13px; height: 13px; }
+html:has(#bg3d)[dir="ltr"] #header .logo { margin-inline-end: 24px; }
+
+/* ---- hero: the secondary line is a caption under the lead, in the reading direction of the page */
+html[dir="ltr"] .lead-sub { direction: ltr; text-align: left; }
+html:has(#bg3d) .hero .lead-sub { margin: 8px 0 32px; }
+/* the two hero actions are one pair: same height, weight and optical centre (the gold one was display:block,
+   so its arrow sat on the text's baseline instead of its middle) */
+html:has(#bg3d) .hero-ctas { gap: 12px; }
+html:has(#bg3d) .hero-ctas .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 52px; padding: 0 28px; font-size: 15px; font-weight: 700; line-height: 1;
+}
+html:has(#bg3d) .hero-ctas .btn svg { flex: none; }
+
+/* ---- pricing: one plane. The three cards share a depth and a baseline; only the featured card carries the edge. */
+html.d3 #pricing [data-depth="fan"] { transform: perspective(1700px) rotateX(calc(var(--dp) * -4deg)); }
+html.d3 #pricing [data-depth="fan"] > * { translate: 0 calc(var(--da) * 24px) 0; }
+html:has(#bg3d) .price-card.hot, html:has(#bg3d) .price-card.hot:hover { transform: none; }
+html:has(#bg3d) .price-card:hover { transform: translateY(-4px); }
+html:has(#bg3d) .price-card ul { align-content: start; gap: 12px; }
+html:has(#bg3d) .price-card .price { min-height: 84px; display: flex; align-items: baseline; gap: 8px; margin: 24px 0 8px; padding-bottom: 16px; border-bottom: 1px solid var(--pro-line); }
+html:has(#bg3d) .price-card .price b { line-height: 1.1; }
+/* every figure in the same ink; the featured plan is carried by its edge and badge, not by a second colour */
+html:has(#bg3d) .price-card .price b:has(.v-latn-num),
+html:has(#bg3d) .price-card .price b .v-latn-num { background: none !important; -webkit-text-fill-color: #f4efe2 !important; color: #f4efe2 !important; }
+html:has(#bg3d) .price-card .price b { font-size: 48px; }
+/* "Contact us" is a word, not a figure: set it in the text face at title size, neutral, so it does not shout */
+html:has(#bg3d) .price-card .price b:not(:has(.v-latn-num)) {
+  font-size: 32px; font-weight: 700; background: none; -webkit-text-fill-color: currentColor; color: #ece6d6;
+}
+html:has(#bg3d)[dir="rtl"] .price-card .price b:not(:has(.v-latn-num)) { font-family: 'Estedad', sans-serif; }
+html:has(#bg3d) .price-card .price > span { font-size: 14px; }
+html:has(#bg3d) .price-card, html:has(#bg3d) .price-card.hot { padding: 40px 32px 32px !important; }
+html:has(#bg3d) .price-card.hot h3 { font-size: 19px; margin-top: 0; }
+html:has(#bg3d) .price-card .desc { margin-bottom: 0; }
+
+/* ---- footer: RTL that holds at tablet and phone widths */
+/* the caret before the tagline points at the text in both directions (the legacy mirror flipped it twice in fa) */
+html:has(#bg3d)[dir="rtl"] .foot-tagline .arrow { display: inline-block; transform: scaleX(-1); margin: 0; margin-inline-end: 8px; }
+@media (max-width: 1100px) and (min-width: 721px) {
+  /* three link columns in one row, brand and newsletter full width (2 columns left "Company" alone) */
+  html:has(#bg3d) footer .foot { grid-template-columns: 1fr 1fr 1.25fr; gap: 40px 32px; }
+  /* a link with a Latin parenthetical, e.g. «شرایط استفاده از خدمات (Terms of Service)», never breaks inside it */
+  html:has(#bg3d) footer .f-col a { white-space: nowrap; }
+  html:has(#bg3d) footer .f-news { display: grid; grid-template-columns: 1fr minmax(280px, 1.1fr); column-gap: 32px; align-items: end; }
+  html:has(#bg3d) footer .f-news h4 { grid-column: 1 / -1; }
+  html:has(#bg3d) footer .f-news p { max-width: none; margin-bottom: 0; }
+}
+@media (max-width: 720px) {
+  html:has(#bg3d) footer .foot { grid-template-columns: 1fr 1fr; gap: 40px 24px; }
+  html:has(#bg3d) footer :is(.f-brand, .f-news) { grid-column: 1 / -1; }
+  html:has(#bg3d) footer .f-col ~ .f-col ~ .f-col { grid-column: 1 / -1; }
+  html:has(#bg3d) footer .f-news p { max-width: none; }
+  html:has(#bg3d) footer .f-news .nl-form input { width: auto; flex: 1; min-width: 0; }
+  /* keep the legal line clear of the floating back-to-top button */
+  html:has(#bg3d) footer .foot-legal { padding-bottom: 72px; }
+}

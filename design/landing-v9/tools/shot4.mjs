@@ -69,14 +69,14 @@ const check = () => p.evaluate(() => {
 const plans = {
   desk: [['desktop-ch0-approach', info.top - 380], ['desktop-ch0-overview', at(0.05)], ['desktop-ch1-record', at(1)], ['desktop-ch1b-travel', at(1.5)], ['desktop-ch2-analyze', at(2)], ['desktop-ch3-coach', at(3)], ['desktop-ch4-security', at(4)], ['desktop-ch5-growth', info.top + info.len * 0.985], ['desktop-after-ai', info.ai - 40], ['desktop-footer', info.footer - 200]],
   lite: [['lite-ch2-analyze', at(2)], ['lite-ch4-security', at(4)]],
-  en: [['en-hero', 0], ['en-ch1-record', at(1)], ['en-ch4-security', at(4)], ['en-ch5-growth', info.top + info.len * 0.985]],
-  tablet: [['tablet-1024-hero', 0], ['tablet-1024-ch1', at(1)], ['tablet-1024-ch3', at(3)], ['tablet-1024-ch4', at(4)]],
-  tabletp: [['tablet-820-ch2', at(2)], ['tablet-820-ch5', info.top + info.len * 0.985]],
+  en: [['en-hero', 0], ['en-ch0-overview', at(0.05)], ['en-ch1-record', at(1)], ['en-ch4-security', at(4)], ['en-ch5-growth', info.top + info.len * 0.985]],
+  tablet: [['tablet-1024-hero', 0], ['tablet-1024-ch1', at(1)], ['tablet-1024-ch3', at(3)], ['tablet-1024-ch4', at(4)], ['tablet-1024-ch5', info.top + info.len * 0.985]],
+  tabletp: [['tablet-820-ch0', at(0.05)], ['tablet-820-ch2', at(2)], ['tablet-820-ch5', info.top + info.len * 0.985]],
   phone: [['phone-hero', 0], ['phone-tour', info.top - 40], ['phone-tour-2', info.top + 700], ['phone-captions', info.top + info.len + 300]],
   reduced: [['reduced-hero', 0], ['reduced-tour', info.top - 40], ['reduced-captions', info.top + info.len + 300]],
 }[mode];
 for (const [name, y] of plans.filter(([n]) => !process.env.ONLY || new RegExp(process.env.ONLY).test(n))) {
-  await p.evaluate(y => { delete document.documentElement.dataset.d3Idle; window.scrollTo(0, y); }, Math.round(y));
+  await p.evaluate(y => { delete document.documentElement.dataset.d3Idle; window.scrollTo({ top: y, behavior: 'instant' }); }, Math.round(y));
   if (name.includes('travel')) await p.waitForTimeout(900);
   else {
     await p.waitForTimeout(400);
@@ -93,7 +93,7 @@ for (const [name, y] of plans.filter(([n]) => !process.env.ONLY || new RegExp(pr
 }
 if (mode === 'desk' && !process.env.ONLY) {
   // the "more" menu
-  await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(800);
+  await p.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' })); await p.waitForTimeout(800);
   await p.hover('.nav-more .nav-dd-btn'); await p.waitForTimeout(600);
   await shot('desktop-nav-more');
 }
