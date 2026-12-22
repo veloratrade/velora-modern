@@ -230,14 +230,15 @@ export function LandingRuntime() {
         H = c.height;
       });
       const TAU = Math.PI * 2;
-      const stars = Array.from({ length: 140 }, () => ({
+      // (pro pass) fewer, calmer stars: background texture, not a particle show
+      const stars = Array.from({ length: 64 }, () => ({
         x: Math.random(),
         y: Math.random(),
         z: Math.random(),
         s: 0.4 + Math.random() * 1.6,
         tw: Math.random() * TAU,
       }));
-      const dust = Array.from({ length: 28 }, () => ({
+      const dust = Array.from({ length: 10 }, () => ({
         x: Math.random(),
         y: Math.random(),
         r: 0.6 + Math.random() * 1.6,
@@ -258,8 +259,8 @@ export function LandingRuntime() {
           for (const st of stars) {
             const x = st.x * W,
               y = ((st.y * H - (t * 8 * st.z) % H) + H) % H;
-            st.tw += 0.04;
-            const a = 0.08 + Math.abs(Math.sin(st.tw)) * 0.34;
+            st.tw += 0.015;
+            const a = 0.06 + Math.abs(Math.sin(st.tw)) * 0.18;
             ctx.fillStyle = `rgba(240,214,124,${(a * (1 - st.z * 0.6)).toFixed(3)})`;
             ctx.beginPath();
             ctx.arc(x, y, st.s * (1 - st.z * 0.5), 0, TAU);
@@ -268,7 +269,7 @@ export function LandingRuntime() {
           for (const d of dust) {
             d.y -= d.sp;
             if (d.y < -0.02) d.y = 1.02;
-            const a = 0.1 + Math.abs(Math.sin(t * 2 + d.ph)) * 0.35;
+            const a = 0.06 + Math.abs(Math.sin(t * 2 + d.ph)) * 0.18;
             ctx.fillStyle = `rgba(233,196,92,${a.toFixed(3)})`;
             ctx.beginPath();
             ctx.arc(d.x * W, d.y * H, d.r, 0, TAU);

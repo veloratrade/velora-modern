@@ -194,7 +194,7 @@ export function LandingDepth() {
     // ---- the story's trade: anchors in shell space ----
     let anchors: { x: number; y: number; layer: string }[] = [];
     let tokenW = 0, tokenH = 0;
-    const trail: { x: number; y: number; t: number }[] = [];
+    const trail: { x: number; y: number; t: number; g: number }[] = [];
     let trailDpr = 1;
 
     let phone = false;
@@ -250,9 +250,13 @@ export function LandingDepth() {
       stage.style.setProperty("--fy", `${fy.toFixed(0)}px`);
       poses = STEPS.map((name, i) => {
         if (name === "shell") {
-          // a tall, slightly tilted establishing shot; the lower edge falls into the floor shadow
-          const s = Math.min((SW * 0.9) / W, (SH * 1.12) / H, 1.1);
-          return { x: SW / 2, y: SH * 0.6, s, rx: 15, ry: 0, cx: W / 2, cy: H / 2 };
+          // Pro pass: the establishing shot reads. Near 1:1 scale (dashboard text at its real size),
+          // a gentle tilt, framed on the top of the dashboard (header, KPIs, equity curve); the lower
+          // panels run into the floor shadow instead of shrinking the whole slab to fit.
+          const s = Math.min((SW * (tablet ? 0.94 : 0.86)) / W, 1);
+          const topY = tablet ? 96 : 104;
+          const cy = Math.min(H / 2, (SH * 0.5) / s);
+          return { x: SW / 2, y: topY + cy * s, s, rx: 7, ry: 0, cx: W / 2, cy };
         }
         const els = Array.from(shell.querySelectorAll<HTMLElement>(`[data-layer="${name}"]`));
         if (!els.length) return { x: fx, y: fy, s: 0.8, rx: 0, ry: 0, cx: W / 2, cy: H / 2 };
@@ -281,8 +285,8 @@ export function LandingDepth() {
         }
         return {
           fx: px, fy,
-          x: ox + (px - ox) / m, y: oy + (fy - oy) / m, s, rx: 5,
-          ry: tablet ? side * 4 : (rtl ? -1 : 1) * (7 + side * 3),
+          x: ox + (px - ox) / m, y: oy + (fy - oy) / m, s, rx: 2.5,
+          ry: tablet ? side * 2.5 : (rtl ? -1 : 1) * (3.5 + side * 1.5),
           cx: r.x + r.w / 2, cy: cyc,
         };
       });
@@ -455,6 +459,10 @@ export function LandingDepth() {
         token.style.transform = `translate3d(${(tx - tokenW / 2).toFixed(1)}px,${(ty - tokenH / 2).toFixed(1)}px,${tz.toFixed(1)}px) scale(${sc.toFixed(3)})`;
         token.style.opacity = vis.toFixed(3);
         tokenVis = vis;
+        // Pro pass: the light trail is only drawn in open air. It fades in once the token has left
+        // its anchor and is gone well before it lands, so it never lies over a panel's text.
+        trailIn = clamp((e - 0.05) / 0.15);
+        trailOut = 1 - clamp((e - 0.55) / 0.17);
       }
       if (scene) {
         const SW = stage!.clientWidth, SH = stage!.clientHeight;
@@ -465,15 +473,18 @@ export function LandingDepth() {
 
     // light trail behind the travelling trade (screen space, fades in ~0.45 s)
     let tokenVis = 0;
+    let trailIn = 0, trailOut = 0;
+    const TRAIL_MS = 380;
     const drawTrail = (now: number) => {
       if (!trailCtx || !trailCv || !stage) return false;
       if (token && tokenVis > 0.06) {
         const r = token.getBoundingClientRect(), sr = stage.getBoundingClientRect();
         const x = r.left - sr.left + r.width / 2, y = r.top - sr.top + r.height / 2;
         const lastP = trail[trail.length - 1];
-        if (!lastP || Math.hypot(lastP.x - x, lastP.y - y) > 0.8) trail.push({ x, y, t: now });
+        if (!lastP || Math.hypot(lastP.x - x, lastP.y - y) > 0.8) trail.push({ x, y, t: now, g: trailIn });
       }
-      while (trail.length && now - trail[0]!.t > 450) trail.shift();
+      if (trailOut <= 0.001) trail.length = 0;
+      while (trail.length && now - trail[0]!.t > TRAIL_MS) trail.shift();
       trailCtx.setTransform(trailDpr, 0, 0, trailDpr, 0, 0);
       trailCtx.clearRect(0, 0, trailCv.width, trailCv.height);
       if (trail.length < 2) return trail.length > 0;
@@ -483,11 +494,11 @@ export function LandingDepth() {
       for (let pass = lite ? 1 : 0; pass < 2; pass++) {
         for (let j = 1; j < trail.length; j++) {
           const p0 = trail[j - 1]!, p1 = trail[j]!;
-          const age = clamp((now - p1.t) / 450);
+          const age = clamp((now - p1.t) / TRAIL_MS);
           const head = j / (trail.length - 1);
-          const a = (1 - age) * head;
-          trailCtx.strokeStyle = pass === 0 ? `rgba(255,214,120,${(a * 0.07).toFixed(3)})` : `rgba(255,240,196,${(a * 0.85).toFixed(3)})`;
-          trailCtx.lineWidth = pass === 0 ? 7 * head + 3 : 0.8 + head * 1.8;
+          const a = (1 - age) * head * Math.min(p0.g, p1.g) * trailOut;
+          trailCtx.strokeStyle = pass === 0 ? `rgba(255,214,120,${(a * 0.05).toFixed(3)})` : `rgba(255,240,196,${(a * 0.6).toFixed(3)})`;
+          trailCtx.lineWidth = pass === 0 ? 6 * head + 2 : 0.7 + head * 1.3;
           trailCtx.beginPath(); trailCtx.moveTo(p0.x, p0.y); trailCtx.lineTo(p1.x, p1.y); trailCtx.stroke();
         }
       }
@@ -595,7 +606,7 @@ export function LandingDepth() {
     };
     const makeScene = () => {
       if (lite || phone || !glCv || scene) return;
-      scene = createTourScene(glCv, { particles: tablet ? 70 : 130, watchFps: !forced, onSlow: goLite });
+      scene = createTourScene(glCv, { particles: tablet ? 24 : 44, watchFps: !forced, onSlow: goLite });
       if (scene) { tour?.classList.add("gl-on"); lastStep = -1; }
     };
     let tourOn = false;

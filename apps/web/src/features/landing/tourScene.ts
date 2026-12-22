@@ -50,7 +50,7 @@ void main(){
   float halo = exp(-d * d * 2.4);
   vec3 tint = uTint;
   col += tint * (fog * .10 + fog2 * .035) * (.35 + halo * 1.1);
-  col += tint * halo * .16 * (.8 + uArc * .4);
+  col += tint * halo * .13 * (.85 + uArc * .3);
   // beam of top light over the focus, with dust streaks
   float bx = (q.x - f.x - cam.x * 2.) / (.06 + (1. - uv.y) * .32);
   float beam = exp(-bx * bx * 2.) * smoothstep(.15, 1., uv.y) * (.55 + .45 * fbm(vec2(q.x * 9., uv.y * 1.5 - uT * .05)));
@@ -81,8 +81,8 @@ void main(){
   p += uCam * vec2(.010, -.008) * (1.2 - z) * 3.;
   gl_Position = vec4(p, 0., 1.);
   float near = 1. - z;
-  gl_PointSize = uPx * (1.2 + near * near * 5.5);
-  vA = (.18 + near * .55) * (.6 + .4 * sin(uT * (.6 + a.w) + a.w * 40.));
+  gl_PointSize = uPx * (1. + near * near * 3.2);
+  vA = (.1 + near * .3) * (.65 + .35 * sin(uT * (.6 + a.w) + a.w * 40.));
   vS = near;
 }`;
 
