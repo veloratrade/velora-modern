@@ -27,7 +27,7 @@ export function Features({ l }: { l: LandingI18n }) {
             {" "}
           </div>
           {" "}
-          <div className="feat-grid grid-stagger">
+          <div className="feat-grid grid-stagger" data-depth="fan">
             {" "}
             <div className="feat-card tilt reveal">
               {" "}

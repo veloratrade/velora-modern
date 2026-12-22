@@ -1,0 +1,10 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+const p = await ctx.newPage();
+await p.goto('http://localhost:3000/', { waitUntil: 'networkidle' }); await p.waitForTimeout(1500);
+const i = await p.evaluate(() => { const t = document.getElementById('tour'); return { cls: document.documentElement.className, top: t.getBoundingClientRect().top + scrollY, h: t.offsetHeight }; });
+console.log(JSON.stringify(i));
+await p.evaluate(y => scrollTo(0, y), i.top + i.h - 900); await p.waitForTimeout(800);
+await p.screenshot({ path: process.argv[2] });
+await b.close();

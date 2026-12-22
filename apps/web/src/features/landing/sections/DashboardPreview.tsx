@@ -2,9 +2,11 @@
 // then maintained by hand. Class names / structure are the visual contract (KEEP THE LOOK);
 // all copy comes from the fa/en catalogs via t()/ta(); numbers via f(); literal text via d().
 import type { LandingI18n } from "../landingI18n";
+import { SecurityItems } from "./SecurityBand";
+import { TourCaptions } from "./TourCaptions";
 
 export function DashboardPreview({ l }: { l: LandingI18n }) {
-  const { t, d, f } = l;
+  const { t, ta, d, f } = l;
   return (
     <>
       <section className="sec-pt-30" id="dashboard">
@@ -25,7 +27,11 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
             {" "}
           </div>
           {" "}
-          <div className="db-shell reveal">
+          <div className="tour" id="tour" data-tour="" aria-label={ta("landing.tour.aria")}>
+          <div className="tour-stage">
+          <span className="tour-sample">{t("landing.tour.sample")}</span>
+          <div className="tour-cam" data-tour-cam="">
+          <div className="db-shell" data-layer="shell">
             {" "}
             <div className="db-chrome">
               {" "}
@@ -46,7 +52,7 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
             {" "}
             <div className="db">
               {" "}
-              <aside className="db-side">
+              <aside className="db-side" data-layer="nav">
                 {" "}
                 <div className="db-logo">
                   {" "}
@@ -121,7 +127,7 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
               {" "}
               <div className="db-main">
                 {" "}
-                <div className="db-head">
+                <div className="db-head" data-layer="head">
                   {" "}
                   <div>
                     {" "}
@@ -141,7 +147,7 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
                   {" "}
                 </div>
                 {" "}
-                <div className="db-kpis">
+                <div className="db-kpis" data-layer="analytics">
                   {" "}
                   <div className="kpi gauge-card">
                     {" "}
@@ -223,7 +229,7 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
                 {" "}
                 <div className="db-grid">
                   {" "}
-                  <div className="db-panel" data-chart="">
+                  <div className="db-panel" data-chart="" data-layer="analytics" data-focus-target="analytics">
                     {" "}
                     <div className="p-head">
                       {" "}
@@ -259,7 +265,7 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
                   {" "}
                   <div className="db-grid2">
                     {" "}
-                    <div className="db-panel">
+                    <div className="db-panel" data-layer="coach" data-focus-target="coach">
                       {" "}
                       <div className="p-head">
                         <b>{t("common.trading.psychology.b9457435")}</b>
@@ -326,7 +332,7 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
                       {" "}
                     </div>
                     {" "}
-                    <div className="db-panel">
+                    <div className="db-panel" data-layer="journal" data-focus-target="journal">
                       {" "}
                       <div className="p-head">
                         <b>{t("common.journal.timeline.5ff74157")}</b>
@@ -406,7 +412,7 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
                     {" "}
                   </div>
                   {" "}
-                  <div className="db-panel wide">
+                  <div className="db-panel wide" data-layer="growth" data-focus-target="growth">
                     {" "}
                     <div className="p-head">
                       <b>{t("common.monthly.consistency.82118865")}</b>
@@ -499,6 +505,17 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
               {" "}
             </div>
             {" "}
+            <div className="db-panel tour-sec" data-layer="security" data-focus-target="security">
+              <div className="p-head">
+                <b>{t("common.settings.a8a6c676")}</b>
+                <span className="p-sub">{t("landing.tour.ch4.label")}</span>
+              </div>
+              <SecurityItems l={l} compact />
+            </div>
+          </div>
+          </div>
+          <TourCaptions l={l} />
+          </div>
           </div>
           {" "}
           <p className="foot-note foot-note-tight">{t("common.ui.preview.combination.of.roadmap.features.v0.74d24e51")}</p>

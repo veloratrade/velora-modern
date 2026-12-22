@@ -28,7 +28,7 @@ export function Compare({ l }: { l: LandingI18n }) {
           {" "}
           <div className="cmp-wrap reveal">
             {" "}
-            <table className="cmp">
+            <table className="cmp" data-depth="tilt">
               <thead>
                 <tr>
                   <th>{t("common.feature.67428317")}</th>

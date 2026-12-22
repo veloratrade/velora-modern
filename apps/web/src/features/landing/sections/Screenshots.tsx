@@ -25,7 +25,7 @@ export function Screenshots({ l }: { l: LandingI18n }) {
             {" "}
           </div>
           {" "}
-          <div className="shots grid-stagger">
+          <div className="shots grid-stagger" data-depth="fan">
             {" "}
             <figure className="shot tilt reveal">
               {" "}

@@ -25,7 +25,7 @@ export function HowItWorks({ l }: { l: LandingI18n }) {
             {" "}
           </div>
           {" "}
-          <div className="steps grid-stagger">
+          <div className="steps grid-stagger" data-depth="fan">
             {" "}
             <div className="step reveal">
               {" "}

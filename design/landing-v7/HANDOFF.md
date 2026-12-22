@@ -1,5 +1,11 @@
 # Velora landing redesign — handoff (2026-12-22)
 
+> **Direction moved to v8 (2026-12-22): the real UI in 3D.** The owner rejected decorative 3D scenes
+> (sculptures, rooms, vaults) and the pre-rendered-footage approach below. The new direction keeps the
+> **existing** landing (`apps/web/src/features/landing/`) and makes its real product panels 3D with
+> scroll-driven CSS 3D camera moves and live, crisp text. See `design/landing-v8/README.md`
+> (branch `design/landing-ui-3d`). Everything below documents the superseded v7 exploration.
+
 ## Where things are
 - `design/landing-v7/` — current direction (approved by the owner as the right direction): a **scroll-world** landing page. Scroll scrubs pre-rendered cinematic footage (Apple-style), not live WebGL. Open `index.html` via `python3 -m http.server` inside that folder.
   - `assets/stills/` — 14 AI-generated photoreal stills (6 scenes wide + 6 close-ups + 2 "unveil" stills).

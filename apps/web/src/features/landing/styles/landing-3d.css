@@ -1,0 +1,239 @@
+/* =====================================================================================
+   Landing 3D (branch design/landing-ui-3d) — scroll-driven depth on the EXISTING landing.
+   Driven by LandingDepth.tsx, which only writes CSS variables + the tour camera transform.
+   Rules are scoped under html.d3 so nothing changes until the island runs; html.d3-off
+   (prefers-reduced-motion) keeps the page flat. Text is never baked: all of it is live DOM.
+   Individual transform properties (translate / rotate) are used on children so they compose
+   with the page's existing .reveal / .tilt / :hover transforms instead of fighting them.
+   ===================================================================================== */
+
+/* ---------- Persian must never be forced into a Latin font (latin-digits list hit .kpi) ---------- */
+html[dir="rtl"] .kpi .k-label,
+html[dir="rtl"] .kpi .k-head > .k-trend:not([data-format]),
+html[dir="rtl"] .kpi > .k-trend,
+html[dir="rtl"] .kpi .k-label-note {
+  font-family: 'Estedad', 'Geist', sans-serif !important;
+  letter-spacing: 0;
+}
+html[dir="rtl"] .kpi .k-label,
+html[dir="rtl"] .kpi .k-head > .k-trend:not([data-format]),
+html[dir="rtl"] .kpi > .k-trend,
+html[dir="rtl"] .kpi .k-label-note { direction: rtl; }
+html[dir="rtl"] .kpi { direction: rtl; }
+html[dir="rtl"] .kpi .k-val, html[dir="rtl"] .kpi [data-format] { direction: ltr; unicode-bidi: isolate; }
+
+/* ---------- sample-data label («دادهٔ نمونه») ---------- */
+.tour-sample {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 11.5px; font-weight: 700; letter-spacing: 0; color: #cdbf95;
+  background: rgba(4, 5, 10, .78); border: 1px solid rgba(212, 175, 55, .28);
+  border-radius: 99px; padding: 4px 12px; white-space: nowrap;
+}
+.tour-sample::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #c9942b; }
+.hero-sample { position: absolute; z-index: 5; bottom: -46px; left: 50%; translate: -50% 0; }
+
+/* =========================== HERO: the dashboard assembles ============================ */
+html.d3 .hero .v-frame { overflow: visible; }
+html.d3 .db-hero {
+  transform-style: preserve-3d;
+  transform: rotateX(calc(var(--hp, 0) * 24deg)) translateZ(calc(var(--hp, 0) * -140px)) translateY(calc(var(--hp, 0) * 40px));
+  transform-origin: 50% 70%;
+}
+html.d3 .db-hero .db-main,
+html.d3 .db-hero .db-kpis,
+html.d3 .db-hero .db-grid { transform-style: preserve-3d; }
+html.d3 .db-hero > .db-chrome { --z: 1; }
+html.d3 .db-hero .db-head { --z: 1.5; }
+html.d3 .db-hero .kpi { --z: 3; }
+html.d3 .db-hero .kpi:nth-child(2) { --z: 3.6; }
+html.d3 .db-hero .kpi:nth-child(3) { --z: 2.6; }
+html.d3 .db-hero .kpi:nth-child(4) { --z: 3.2; }
+html.d3 .db-hero .db-panel { --z: 2.2; }
+html.d3 .db-hero .db-panel + .db-panel { --z: 4; }
+html.d3 .db-hero .psy-chips { --z: 5; }
+html.d3 .db-hero > .db-chrome,
+html.d3 .db-hero .db-head,
+html.d3 .db-hero .kpi,
+html.d3 .db-hero .db-panel,
+html.d3 .db-hero .psy-chips {
+  translate: 0 0 calc(var(--z, 1) * var(--hp, 0) * 70px);
+  animation: d3-assemble 1.5s cubic-bezier(.2, .7, .1, 1) backwards;
+  animation-delay: calc(.25s + var(--z, 1) * .09s);
+}
+html.d3 .hero .float-chip { translate: 0 0 calc(110px + var(--hp, 0) * 160px); }
+@keyframes d3-assemble {
+  from { translate: 0 calc(var(--z, 1) * -16px) calc(var(--z, 1) * 130px); opacity: 0; }
+}
+
+/* =========================== TOUR: the real dashboard on a sticky stage =========================== */
+.tour { position: relative; }
+.tour-stage { position: relative; }
+.tour-caps, .tour-rail { display: none; }
+.tour .tour-sample { position: absolute; z-index: 4; top: 12px; inset-inline-end: 14px; }
+.tour-sec { display: none; }
+
+html.d3:not(.d3-phone) .tour { height: 560vh; }
+html.d3:not(.d3-phone) .tour-stage {
+  position: sticky; top: 0; height: 100vh; overflow: hidden;
+  perspective: 1900px; perspective-origin: 50% 46%;
+}
+html.d3:not(.d3-phone) .tour .tour-sample { top: 92px; inset-inline-end: 3vw; }
+/* the tour section bleeds to full width so the camera has room */
+html.d3:not(.d3-phone) #dashboard .tour { width: 100vw; margin-inline: calc(50% - 50vw); }
+html.d3:not(.d3-phone) .tour-cam {
+  position: absolute; top: 0; left: 0; width: min(1200px, 92vw);
+  transform-origin: 0 0; transform-style: preserve-3d;
+}
+html.d3:not(.d3-phone) .tour .db-shell {
+  overflow: visible; transform-style: preserve-3d;
+  background: rgba(7, 9, 15, .9);
+}
+html.d3:not(.d3-phone) .tour .db,
+html.d3:not(.d3-phone) .tour .db-main,
+html.d3:not(.d3-phone) .tour .db-grid,
+html.d3:not(.d3-phone) .tour .db-grid2 { transform-style: preserve-3d; }
+
+/* layers: --z depth, --ex explode amount from the island */
+html.d3:not(.d3-phone) .tour [data-layer] {
+  translate: 0 0 calc(var(--z, 0) * var(--ex, 0) * 60px);
+  transition: translate .7s cubic-bezier(.2, .7, .1, 1), filter .5s ease, opacity .5s ease, box-shadow .5s ease, border-color .5s ease;
+}
+html.d3:not(.d3-phone) .tour [data-layer="shell"] { translate: none; }
+html.d3:not(.d3-phone) .tour [data-layer="nav"] { --z: .6; }
+html.d3:not(.d3-phone) .tour [data-layer="head"] { --z: 1; }
+html.d3:not(.d3-phone) .tour .db-kpis[data-layer] { --z: 2.2; }
+html.d3:not(.d3-phone) .tour .db-panel[data-layer="analytics"] { --z: 1.6; }
+html.d3:not(.d3-phone) .tour [data-layer="coach"] { --z: 2.6; }
+html.d3:not(.d3-phone) .tour [data-layer="journal"] { --z: 3.2; }
+html.d3:not(.d3-phone) .tour [data-layer="growth"] { --z: 1.2; }
+html.d3:not(.d3-phone) .tour .db-panel { background: rgba(12, 14, 22, .96); }
+html.d3:not(.d3-phone) .tour [data-layer].is-focus {
+  translate: 0 0 calc(130px + var(--z, 0) * var(--ex, 0) * 60px);
+  border-color: rgba(233, 196, 92, .55);
+  box-shadow: 0 40px 90px rgba(0, 0, 0, .65), 0 0 0 1px rgba(233, 196, 92, .25), 0 0 60px rgba(212, 175, 55, .18);
+}
+html.d3:not(.d3-phone) .tour [data-layer].is-dim { filter: brightness(.42) saturate(.5); }
+
+/* security panel: the settings card that only flies in for chapter 04 */
+html.d3:not(.d3-phone) .tour-sec {
+  display: block; position: absolute; z-index: 3;
+  top: 22%; inset-inline-start: 26%; width: 46%;
+  opacity: 0; pointer-events: none; --z: 4;
+}
+html.d3:not(.d3-phone) .tour-sec.is-dim { opacity: 0; }
+html.d3:not(.d3-phone) .tour-sec.is-focus { opacity: 1; translate: 0 0 190px; filter: none; }
+.sec-item-compact { padding: 12px 14px; margin-top: 10px; }
+.sec-item-compact b { font-size: 13.5px; }
+.sec-item-compact span { font-size: 12px; }
+
+/* captions on a dark scrim, inline-start side (right in RTL) */
+html.d3:not(.d3-phone) .tour-caps {
+  display: block; position: absolute; z-index: 6; top: 50%; translate: 0 -46%;
+  inset-inline-start: 3vw; width: min(440px, 34vw);
+}
+html.d3:not(.d3-phone) .tour-cap {
+  position: absolute; top: 0; inset-inline-start: 0; width: 100%;
+  translate: 0 -50%;
+  opacity: 0; visibility: hidden; transform: translateY(26px);
+  transition: opacity .55s ease, transform .7s cubic-bezier(.2, .7, .1, 1), visibility 0s linear .55s;
+}
+html.d3:not(.d3-phone) .tour-cap.on {
+  opacity: 1; visibility: visible; transform: none;
+  transition: opacity .55s ease .12s, transform .7s cubic-bezier(.2, .7, .1, 1) .12s, visibility 0s;
+}
+.tour-cap {
+  padding: 30px 30px 28px; border-radius: 22px;
+  background: linear-gradient(160deg, rgba(10, 11, 18, .94), rgba(4, 5, 10, .9));
+  border: 1px solid rgba(212, 175, 55, .26);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(249, 230, 168, .08);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.tour-cap-kicker { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.tour-cap-num {
+  font-family: 'Geist Mono', 'Geist', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: .14em;
+  color: #1c1303; background: linear-gradient(120deg, #f9e6a8, #e8c45a 40%, #c9942b 75%, #f2d67c);
+  border-radius: 8px; padding: 3px 9px; direction: ltr; unicode-bidi: isolate;
+}
+.tour-cap-label { font-size: 15px; font-weight: 700; color: #e8c45a; }
+.tour-cap-title { font-size: clamp(24px, 2.3vw, 34px); line-height: 1.5; font-weight: 800; color: #edeae0; margin: 0 0 12px; }
+.tour-cap-body { font-size: clamp(15px, 1.15vw, 17px); line-height: 2; color: #c9c3b2; margin: 0; }
+.tour-cap-cta { margin-top: 20px; }
+
+/* chapter rail */
+html.d3:not(.d3-phone) .tour-rail {
+  display: flex; position: absolute; z-index: 6; bottom: 26px; left: 50%; translate: -50% 0;
+  gap: 6px; padding: 6px; border-radius: 99px;
+  background: rgba(4, 5, 10, .8); border: 1px solid rgba(212, 175, 55, .2);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.tour-dot {
+  display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+  font-family: inherit; font-size: 12.5px; font-weight: 600; color: #8f876f;
+  background: none; border: 1px solid transparent; border-radius: 99px; padding: 6px 13px;
+  transition: color .3s, background .3s, border-color .3s;
+}
+.tour-dot-num { font-family: 'Geist Mono', 'Geist', sans-serif; font-size: 11px; direction: ltr; unicode-bidi: isolate; opacity: .8; }
+.tour-dot:hover { color: #edeae0; }
+.tour-dot.on { color: #1c1303; background: linear-gradient(120deg, #f9e6a8, #e8c45a 45%, #c9942b); }
+.tour-dot.on .tour-dot-num { opacity: 1; }
+
+/* phone + reduced motion: the same captions as a readable vertical list under the dashboard */
+html.d3-phone .tour-caps,
+html.d3-off .tour-caps { display: grid; gap: 14px; margin-top: 22px; }
+html.d3-phone .tour-cap,
+html.d3-off .tour-cap { padding: 22px 20px; }
+html.d3-phone .tour-cap-title { font-size: 22px; }
+html.d3-phone .tour-cap-body { font-size: 15px; }
+html.d3-phone .tour .db-panel, html.d3-phone .tour .kpi { box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+
+/* =========================== generic scroll depth on existing sections =========================== */
+html.d3 [data-depth] { --dp: 0; --da: 0; }
+html.d3 [data-depth="tilt"] {
+  transform: perspective(1600px) rotateX(calc(var(--dp) * -13deg)) translateZ(calc(var(--da) * -90px));
+  transform-origin: 50% 50%;
+}
+html.d3 [data-depth="fan"] {
+  transform-style: preserve-3d;
+  transform: perspective(1700px) rotateX(calc(var(--dp) * -12deg));
+}
+html.d3 [data-depth="fan"] > * {
+  translate: 0 calc(var(--da) * (20px + var(--i, 0) * 16px)) calc(var(--da) * (-40px - var(--i, 0) * 55px));
+}
+html.d3 [data-depth="stack"] {
+  transform-style: preserve-3d;
+  transform: perspective(1700px) rotateY(calc(var(--dp) * 9deg)) rotateX(calc(var(--dp) * -7deg));
+}
+html.d3:not(.d3-phone) [data-depth="stack"] .ai-briefing { translate: 0 0 calc(50px + var(--da) * 60px); }
+html.d3:not(.d3-phone) [data-depth="stack"] .ai-float { translate: 0 0 calc(120px + var(--da) * 110px); }
+
+/* =========================== reduced motion: flat =========================== */
+html.d3-off [data-depth], html.d3-off [data-depth] > *, html.d3-off .db-hero, html.d3-off .tour-cam { transform: none !important; translate: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .tour { height: auto !important; }
+  .tour-stage { position: relative !important; height: auto !important; }
+}
+
+/* =========================== polish on existing landing parts =========================== */
+/* equity panel fills its grid cell in the tour instead of leaving an empty card */
+html.d3:not(.d3-phone) .tour .db-panel[data-chart] { display: flex; flex-direction: column; }
+html.d3:not(.d3-phone) .tour .db-panel[data-chart] .eq-chart { flex: 1; height: auto; min-height: 220px; }
+html.d3:not(.d3-phone) .tour .db-panel[data-chart] .eq-chart svg { height: 100%; }
+/* prices: `.price span` (13.5px label) also matched the isolated digit span inside <b>, so
+   "$29" rendered as a 44px "$" + tiny unclipped "29". Digits inherit the price styling. */
+.price b .v-latn-num,
+.price-card.hot .price b .v-latn-num {
+  font-size: inherit; line-height: inherit; color: transparent; -webkit-text-fill-color: transparent;
+  background: var(--grad); -webkit-background-clip: text; background-clip: text;
+}
+/* nav labels never wrap to two lines; the in-menu locale switcher only exists in the mobile menu */
+html[dir="rtl"] nav.links a, html[dir="rtl"] .nav-dd > button { white-space: nowrap; }
+@media (min-width: 1101px) { .velora-locale-switcher[data-mobile-menu-item] { display: none; } }
+.float-chip b { white-space: nowrap; }
+html.d3-phone .tour .tour-sample,
+html.d3-off .tour .tour-sample { position: static; display: inline-flex; margin-bottom: 12px; }
+.tour-cap .v-latn-num { font-family: 'Geist', 'Geist Mono', Arial, sans-serif !important; }
+html.d3-off:not(.d3-phone) .tour-caps { grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
+.tour-cap .v-latn-num, .sec-item .v-latn-num { white-space: nowrap; }
+/* featured (gold) plan: gradient digits disappeared into the gold card */
+.price-card.hot .price b,
+.price-card.hot .price b .v-latn-num { background: none; color: #fff; -webkit-text-fill-color: #fff; text-shadow: 0 2px 16px rgba(0, 0, 0, .45); }

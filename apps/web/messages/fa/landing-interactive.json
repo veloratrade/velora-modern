@@ -2,7 +2,7 @@
   "locale": "fa",
   "version": "2026.08.30.2",
   "feature": "landing-interactive",
-  "provenance": "Moved from hard-coded copy in Legacy public/assets/velora-how-modals.js (v2026.08.13.3) and velora-product-gallery.js (v20260813.2) @edede31. Keys under landing.how.close are new: Legacy rendered the Persian word for close in BOTH locales (EN defect, F-04 class).",
+  "provenance": "Moved from hard-coded copy in Legacy public/assets/velora-how-modals.js (v2026.08.13.3) and velora-product-gallery.js (v20260813.2) @edede31. Keys under landing.how.close are new: Legacy rendered the Persian word for close in BOTH locales (EN defect, F-04 class). Keys under landing.tour.* are new (2026-12-22, 3D product tour on branch design/landing-ui-3d).",
   "messages": {
     "landing.how.close": "بستن",
     "landing.how.connect.kicker": "گام اول / اتصال امن",
@@ -57,6 +57,15 @@
     "landing.how.grow.stat1.value": "68٪",
     "landing.how.grow.stat2.value": "1.82",
     "landing.how.grow.stat3.value": "32 / 100",
-    "landing.how.grow.stat4.value": "82٪"
+    "landing.how.grow.stat4.value": "82٪",
+    "landing.tour.aria": "تور سه‌بعدی محصول",
+    "landing.tour.sample": "دادهٔ نمونه",
+    "landing.tour.ch1.label": "ثبت",
+    "landing.tour.ch2.label": "تحلیل",
+    "landing.tour.ch3.label": "مربی هوش مصنوعی",
+    "landing.tour.ch4.label": "امنیت",
+    "landing.tour.ch5.label": "رشد",
+    "landing.tour.ch5.title": "رشدی که ماه به ماه دیده می‌شود",
+    "landing.tour.ch5.body": "سود خالص هر ماه نرمال می‌شود تا روند واقعی شما دیده شود، نه یک معاملهٔ خوش‌شانس. رایگان شروع کنید و هر وقت آماده بودید ارتقا دهید."
   }
 }

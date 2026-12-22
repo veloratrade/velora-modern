@@ -27,7 +27,7 @@ export function AiCoach({ l }: { l: LandingI18n }) {
           {" "}
           <div className="ai-wrap reveal">
             {" "}
-            <div className="ai-shell">
+            <div className="ai-shell" data-depth="stack">
               {" "}
               <div className="ai-glow" />
               {" "}

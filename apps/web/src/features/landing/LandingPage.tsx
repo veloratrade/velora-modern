@@ -2,6 +2,7 @@ import type { Locale } from "../../contracts";
 import { AiChat } from "./AiChat";
 import { HowModals } from "./HowModals";
 import { LandingRuntime } from "./LandingRuntime";
+import { LandingDepth } from "./LandingDepth";
 import { ProductGallery } from "./ProductGallery";
 import type { LandingI18n } from "./landingI18n";
 import { Backdrop } from "./sections/Backdrop";
@@ -59,6 +60,7 @@ export function LandingPage({ locale: _locale, l }: { locale: Locale; l: Landing
       {/* Client behavior islands (no visual output except modals/overlays) */}
       <HowModals copy={how} />
       <LandingRuntime />
+      <LandingDepth />
     </>
   );
 }

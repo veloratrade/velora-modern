@@ -27,7 +27,7 @@ export function Pricing({ l }: { l: LandingI18n }) {
             {" "}
           </div>
           {" "}
-          <div className="price-grid grid-stagger">
+          <div className="price-grid grid-stagger" data-depth="fan">
             {" "}
             <div className="price-card tilt reveal">
               {" "}
