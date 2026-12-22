@@ -2,7 +2,7 @@
   "locale": "fa",
   "version": "2026.08.30.2",
   "feature": "landing-interactive",
-  "provenance": "Moved from hard-coded copy in Legacy public/assets/velora-how-modals.js (v2026.08.13.3) and velora-product-gallery.js (v20260813.2) @edede31. Keys under landing.how.close are new: Legacy rendered the Persian word for close in BOTH locales (EN defect, F-04 class). Keys under landing.tour.* are new (2026-12-22, 3D product tour on branch design/landing-ui-3d).",
+  "provenance": "Moved from hard-coded copy in Legacy public/assets/velora-how-modals.js (v2026.08.13.3) and velora-product-gallery.js (v20260813.2) @edede31. Keys under landing.how.close are new: Legacy rendered the Persian word for close in BOTH locales (EN defect, F-04 class). Keys under landing.tour.* are new (2026-12-22, 3D product tour on branch design/landing-ui-3d). Keys landing.tour.thread.*, landing.tour.chart.average and landing.nav.more are new (2026-12-22, story pass: one sample trade through the tour; the monthly chart's average line label, formerly a hard-coded Latin CSS string; header 'more' menu).",
   "messages": {
     "landing.how.close": "بستن",
     "landing.how.connect.kicker": "گام اول / اتصال امن",
@@ -66,6 +66,14 @@
     "landing.tour.ch4.label": "امنیت",
     "landing.tour.ch5.label": "رشد",
     "landing.tour.ch5.title": "رشدی که ماه به ماه دیده می‌شود",
-    "landing.tour.ch5.body": "سود خالص هر ماه نرمال می‌شود تا روند واقعی شما دیده شود، نه یک معاملهٔ خوش‌شانس. رایگان شروع کنید و هر وقت آماده بودید ارتقا دهید."
+    "landing.tour.ch5.body": "سود خالص هر ماه نرمال می‌شود تا روند واقعی شما دیده شود، نه یک معاملهٔ خوش‌شانس. رایگان شروع کنید و هر وقت آماده بودید ارتقا دهید.",
+    "landing.nav.more": "بیشتر",
+    "landing.tour.thread.synced": "همگام شد",
+    "landing.tour.thread.newest": "آخرین معامله",
+    "landing.tour.thread.coach": "مرور معامله",
+    "landing.tour.thread.encrypting": "در حال رمزنگاری",
+    "landing.tour.thread.encrypted": "رمزنگاری‌شده",
+    "landing.tour.thread.month": "این ماه",
+    "landing.tour.chart.average": "میانگین"
   }
 }

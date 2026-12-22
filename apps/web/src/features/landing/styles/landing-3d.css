@@ -32,38 +32,93 @@ html[dir="rtl"] .kpi .k-val, html[dir="rtl"] .kpi [data-format] { direction: ltr
 .tour-sample::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #c9942b; }
 .hero-sample { position: absolute; z-index: 5; bottom: -46px; left: 50%; translate: -50% 0; }
 
-/* =========================== HERO: the dashboard assembles ============================ */
-html.d3 .hero .v-frame { overflow: visible; }
-html.d3 .db-hero {
-  transform-style: preserve-3d;
-  transform: rotateX(calc(var(--hp, 0) * 16deg)) translateZ(calc(var(--hp, 0) * -120px)) translateY(calc(var(--hp, 0) * 30px));
-  transform-origin: 50% 70%;
+/* =========================== HERO: exploded view that snaps together ============================
+   Story pass: pure CSS, so it starts at first paint (no wait for hydration). --asm (registered, so it
+   interpolates) goes 1 → 0 with a spring-like settle: the layers hang apart in Z, linked to the base by
+   thin light lines (.d3-wires, added by LandingDepth), then snap together. --hp (LandingDepth) splits
+   them again as the hero scrolls away. Only under prefers-reduced-motion: no-preference. */
+@property --asm { syntax: "<number>"; inherits: true; initial-value: 0; }
+.hero .db-hero { --asm: 0; position: relative; }
+.hero .db-hero > .db-chrome { --z: .4; }
+.hero .db-hero .db-head { --z: 1.3; }
+.hero .db-hero .kpi { --z: 3; }
+.hero .db-hero .kpi:nth-child(2) { --z: 3.6; }
+.hero .db-hero .kpi:nth-child(3) { --z: 2.6; }
+.hero .db-hero .kpi:nth-child(4) { --z: 3.2; }
+.hero .db-hero .db-panel { --z: 2.2; }
+.hero .db-hero .db-panel + .db-panel { --z: 4; }
+.hero .db-hero .psy-chips { --z: 5; }
+@media (prefers-reduced-motion: no-preference) {
+  .hero .v-frame { overflow: visible; }
+  .hero .db-hero {
+    --asm-k: 64px;
+    transform-style: preserve-3d; transform-origin: 50% 70%;
+    transform: rotateX(calc(var(--hp, 0) * 16deg + var(--asm) * 14deg)) rotateY(calc(var(--asm) * var(--asm-yaw, -16deg)))
+      translateZ(calc(var(--hp, 0) * -120px - var(--asm) * 70px)) translateY(calc(var(--hp, 0) * 30px));
+    animation: vl-hero-snap 2.3s linear .15s backwards;
+  }
+  html[dir="ltr"] .hero .db-hero { --asm-yaw: 16deg; }
+  .hero .db-hero .db-main, .hero .db-hero .db-kpis, .hero .db-hero .db-grid { transform-style: preserve-3d; }
+  .hero .db-hero > .db-chrome, .hero .db-hero .db-head, .hero .db-hero .kpi, .hero .db-hero .db-panel, .hero .db-hero .psy-chips {
+    translate: 0 0 calc(var(--z, 1) * (var(--hp, 0) * 34px + var(--asm) * var(--asm-k)));
+    animation: vl-layer-in .5s ease-out backwards; animation-delay: calc(.1s + var(--z, 1) * .04s);
+  }
+  /* the frame lands with a short rim flash and one sweep of light across the glass */
+  /* the frame's glass edge only appears as the layers land in it, with a short rim flash */
+  .hero .v-frame { animation: vl-hero-frame 2.3s linear .15s backwards; }
+  .hero .v-frame::before {
+    content: ""; position: absolute; inset: 0; z-index: 4; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(105deg, transparent 35%, rgba(255, 244, 214, .16) 48%, rgba(255, 244, 214, .04) 54%, transparent 64%) no-repeat;
+    background-size: 260% 100%; background-position: 130% 0; opacity: 0; transform: translateZ(2px);
+    animation: vl-hero-sheen 1.2s cubic-bezier(.3, .6, .2, 1) 1.5s;
+  }
+  .hero .float-chip { animation: vl-chip-in .8s cubic-bezier(.2, .7, .1, 1) backwards; animation-delay: 1.75s; }
+  .hero .chip-2 { animation-delay: 1.9s; }
+  .hero .chip-3 { animation-delay: 2.05s; }
 }
-html.d3 .db-hero .db-main,
-html.d3 .db-hero .db-kpis,
-html.d3 .db-hero .db-grid { transform-style: preserve-3d; }
-html.d3 .db-hero > .db-chrome { --z: 1; }
-html.d3 .db-hero .db-head { --z: 1.5; }
-html.d3 .db-hero .kpi { --z: 3; }
-html.d3 .db-hero .kpi:nth-child(2) { --z: 3.6; }
-html.d3 .db-hero .kpi:nth-child(3) { --z: 2.6; }
-html.d3 .db-hero .kpi:nth-child(4) { --z: 3.2; }
-html.d3 .db-hero .db-panel { --z: 2.2; }
-html.d3 .db-hero .db-panel + .db-panel { --z: 4; }
-html.d3 .db-hero .psy-chips { --z: 5; }
-html.d3 .db-hero > .db-chrome,
-html.d3 .db-hero .db-head,
-html.d3 .db-hero .kpi,
-html.d3 .db-hero .db-panel,
-html.d3 .db-hero .psy-chips {
-  translate: 0 0 calc(var(--z, 1) * var(--hp, 0) * 34px);
-  animation: d3-assemble 1.5s cubic-bezier(.2, .7, .1, 1) backwards;
-  animation-delay: calc(.25s + var(--z, 1) * .09s);
+@media (prefers-reduced-motion: no-preference) and (max-width: 759px) {
+  .hero .db-hero { --asm-k: 26px; --asm-yaw: -8deg; }
+  html[dir="ltr"] .hero .db-hero { --asm-yaw: 8deg; }
 }
-html.d3 .hero .float-chip { translate: 0 0 calc(110px + var(--hp, 0) * 160px); }
-@keyframes d3-assemble {
-  from { translate: 0 calc(var(--z, 1) * -16px) calc(var(--z, 1) * 130px); opacity: 0; }
+@keyframes vl-hero-snap {
+  0% { --asm: 1; }
+  12% { --asm: 1; }
+  34% { --asm: .97; animation-timing-function: cubic-bezier(.55, 0, .9, .45); }
+  56% { --asm: 0; animation-timing-function: cubic-bezier(.2, .6, .4, 1); }
+  66% { --asm: -.07; animation-timing-function: cubic-bezier(.5, 0, .5, 1); }
+  78% { --asm: .022; animation-timing-function: cubic-bezier(.5, 0, .5, 1); }
+  89% { --asm: -.006; }
+  100% { --asm: 0; }
 }
+@keyframes vl-hero-frame {
+  0%, 50% { border-color: rgba(233, 196, 92, 0); box-shadow: 0 0 0 rgba(0, 0, 0, 0); }
+  58% { border-color: rgba(249, 230, 168, .85); box-shadow: 0 50px 120px -30px rgba(0, 0, 0, .9), 0 0 0 1px rgba(249, 230, 168, .5), 0 0 150px rgba(233, 196, 92, .32); }
+}
+@keyframes vl-hero-sheen { 0% { opacity: 1; background-position: 130% 0; } 100% { opacity: 1; background-position: -40% 0; } }
+@keyframes vl-layer-in { from { opacity: 0; } }
+@keyframes vl-chip-in { from { opacity: 0; scale: .92; } }
+/* thin light lines from each lifted layer's corners down to the base plane (exploded view) */
+.d3-wires { position: absolute; inset: 0; pointer-events: none; transform-style: preserve-3d; z-index: 0; }
+/* opacity sits on the leaves: opacity < 1 on a preserve-3d parent would flatten the lines */
+.d3-wire { position: absolute; transform-style: preserve-3d; --wo: clamp(0, calc(var(--asm, 0) * 2.6 + var(--hp, 0) * .9 - .02), 1); }
+.d3-wire > i, .d3-wire::after { opacity: var(--wo); }
+.d3-wire > i { position: absolute; left: 0; top: 0; display: block; }
+.d3-wire > i:first-child {
+  width: 1px; height: calc(var(--z, 1) * (var(--hp, 0) * 34px + var(--asm, 0) * var(--asm-k, 64px)));
+  transform-origin: 50% 0; transform: rotateX(90deg);
+  background: linear-gradient(180deg, rgba(233, 196, 92, 0), rgba(249, 230, 168, .85));
+}
+.d3-wire > i:last-child {
+  height: 1px; width: calc(var(--z, 1) * (var(--hp, 0) * 34px + var(--asm, 0) * var(--asm-k, 64px)));
+  transform-origin: 0 50%; transform: rotateY(-90deg);
+  background: linear-gradient(90deg, rgba(233, 196, 92, 0), rgba(249, 230, 168, .85));
+}
+.d3-wire::after { /* a spark where the line meets the layer */
+  content: ""; position: absolute; left: -2px; top: -2px; width: 5px; height: 5px; border-radius: 50%;
+  background: #fff3c8; box-shadow: 0 0 8px 2px rgba(233, 196, 92, .8);
+  transform: translateZ(calc(var(--z, 1) * (var(--hp, 0) * 34px + var(--asm, 0) * var(--asm-k, 64px))));
+}
+html.d3-off .d3-wires, html.d3-lite .d3-wire::after { display: none; }
 
 /* TOUR rules moved to landing-premium.css (premium pass, 2026-12-22) */
 

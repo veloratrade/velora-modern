@@ -18,16 +18,56 @@
  *                      back, swing, push in. The focused layer lifts toward the viewer and its
  *                      real data replays (counts, curve draw, rows, bars); the rest falls out
  *                      of focus. Captions (.tour-cap) cross-fade with a staggered reveal.
+ *
+ * Story pass (2026-12-22):
+ *   one trade          the sample XAUUSD +$235 trade ([data-thread] anchors) travels through all five
+ *                      chapters: a glass token (.tour-trade) flies between its anchors inside the camera
+ *                      space, a light trail follows it (.tour-trail, 2D canvas), and each chapter replays
+ *                      its part (synced row, newest equity point, coach review, field encryption, month bar).
+ *   light              .tour-gl: a small WebGL layer behind the panels (haze, beam, floor glow, particles),
+ *                      tinted by chapter and shifted by the camera. No WebGL → the CSS light stays.
+ *   tiers              html.d3-lite on weak devices (save-data, few cores / little memory, or a sustained low
+ *                      frame rate): no blur, no WebGL, no particles. `?fx=full|lite` (or localStorage
+ *                      velora.fx) overrides the detection for QA and capture.
+ *   hero               the exploded → assembled snap is pure CSS (landing-3d.css); this island only adds
+ *                      the thin light lines (.d3-wires) between each layer and the base plane.
  */
 import { useEffect } from "react";
+import { createTourScene, type TourScene } from "./tourScene";
 
 const STEPS = ["shell", "journal", "analytics", "coach", "security", "growth"] as const;
 const TINTS = ["gold", "sync", "gold", "ai", "vault", "growth"] as const;
 /** must match the stage `perspective` and the layers' --z in landing-premium.css */
 const PERSPECTIVE = 1800;
 const LAYER_Z: Record<string, number> = { journal: 3.2, analytics: 1.9, coach: 2.6, security: 4, growth: 1.2 };
+const TINT_RGB: Record<string, [number, number, number]> = {
+  gold: [233, 196, 92], sync: [72, 214, 160], ai: [158, 140, 255], vault: [104, 176, 255], growth: [247, 190, 96],
+};
+/** where the story's trade sits in each step (step 0: the live-sync pill it arrives through) */
+const THREAD = [".db-live", '[data-thread="journal"]', '[data-thread="analytics"]', '[data-thread="coach"]', '[data-thread="security"]', '[data-thread="growth"]'];
+const CIPHER = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz0123456789+/=";
 
-interface Pose { x: number; y: number; s: number; rx: number; ry: number; cx: number; cy: number }
+/** Lift of a focused layer toward the viewer (must match landing-premium.css .is-focus / .tour-sec). */
+const liftOf = (name: string, ex: number) => (name === "security" ? 200 : name === "shell" ? 0 : 150) + (LAYER_Z[name] ?? 2) * ex * 60;
+
+/** how far apart the layers float while a chapter holds: low, so the dashboard reads as one slab */
+const HOLD_EX = 0.35;
+
+type Tier = "full" | "lite";
+/** Effects tier: weak devices get the lite tier (no blur, no WebGL, no particles). */
+function detectTier(): { tier: Tier; forced: boolean } {
+  let o: string | null = null;
+  try { o = new URLSearchParams(window.location.search).get("fx") ?? window.localStorage.getItem("velora.fx"); } catch { o = null; }
+  if (o === "full" || o === "lite") return { tier: o, forced: true };
+  const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+  if (nav.connection?.saveData) return { tier: "lite", forced: false };
+  const mem = nav.deviceMemory ?? 8;
+  const cores = nav.hardwareConcurrency ?? 8;
+  if (mem <= 2 || cores <= 2 || (mem <= 4 && cores <= 4)) return { tier: "lite", forced: false };
+  return { tier: "full", forced: false };
+}
+
+interface Pose { x: number; y: number; s: number; rx: number; ry: number; cx: number; cy: number; fx?: number; fy?: number }
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -99,6 +139,9 @@ export function LandingDepth() {
     root.classList.add("d3");
     const rtl = (root.getAttribute("dir") || "rtl") === "rtl";
     const fine = window.matchMedia("(pointer: fine)").matches;
+    const { tier, forced } = detectTier();
+    let lite = tier === "lite";
+    root.classList.toggle("d3-lite", lite);
 
     const hero = document.querySelector<HTMLElement>(".hero");
     const depthEls = Array.from(document.querySelectorAll<HTMLElement>("[data-depth]"));
@@ -113,6 +156,46 @@ export function LandingDepth() {
     const caps = tour ? Array.from(tour.querySelectorAll<HTMLElement>(".tour-cap")) : [];
     const dots = tour ? Array.from(tour.querySelectorAll<HTMLButtonElement>(".tour-dot")) : [];
     const layers = shell ? Array.from(shell.querySelectorAll<HTMLElement>("[data-layer]")) : [];
+    const token = shell?.querySelector<HTMLElement>(".tour-trade") ?? null;
+    const trailCv = stage?.querySelector<HTMLCanvasElement>(".tour-trail") ?? null;
+    const trailCtx = trailCv?.getContext("2d") ?? null;
+    const glCv = stage?.querySelector<HTMLCanvasElement>(".tour-gl") ?? null;
+    let scene: TourScene | null = null;
+    const timers: number[] = [];
+    const later = (fn: () => void, ms: number) => { timers.push(window.setTimeout(fn, ms)); };
+
+    // ---- hero: thin light lines from each layer's corners to the base plane (exploded view) ----
+    const dbHero = document.querySelector<HTMLElement>(".hero .db-hero");
+    let wires: HTMLElement | null = null;
+    const buildWires = () => {
+      wires?.remove(); wires = null;
+      if (!dbHero || window.innerWidth < 760) return;
+      const box = document.createElement("div");
+      box.className = "d3-wires";
+      box.setAttribute("aria-hidden", "true");
+      dbHero.querySelectorAll<HTMLElement>(".kpi, .db-panel").forEach((el) => {
+        const r = offsetIn(el, dbHero);
+        if (!r.w || !r.h) return;
+        const z = getComputedStyle(el).getPropertyValue("--z").trim() || "1";
+        const pts = [[r.x + 6, r.y + 6], [r.x + r.w - 6, r.y + 6], [r.x + 6, r.y + r.h - 6], [r.x + r.w - 6, r.y + r.h - 6]];
+        for (const [x, y] of pts) {
+          const w = document.createElement("span");
+          w.className = "d3-wire";
+          w.style.left = `${x}px`; w.style.top = `${y}px`;
+          w.style.setProperty("--z", z);
+          w.append(document.createElement("i"), document.createElement("i"));
+          box.append(w);
+        }
+      });
+      dbHero.prepend(box);
+      wires = box;
+    };
+
+    // ---- the story's trade: anchors in shell space ----
+    let anchors: { x: number; y: number; layer: string }[] = [];
+    let tokenW = 0, tokenH = 0;
+    const trail: { x: number; y: number; t: number }[] = [];
+    let trailDpr = 1;
 
     let phone = false;
     let tablet = false;
@@ -130,26 +213,46 @@ export function LandingDepth() {
       tablet = !phone && w < 1100;
       root.classList.toggle("d3-phone", phone);
       root.classList.toggle("d3-tablet", tablet);
+      buildWires();
       if (!tour || !stage || !cam || !shell || phone) { poses = []; return; }
       const SW = stage.clientWidth, SH = stage.clientHeight;
       const W = shell.offsetWidth, H = shell.offsetHeight;
-      // where the focused panel sits: beside the caption on desktop, above it on tablet
+      // where the focused panel sits: beside the caption on desktop, above it on tablet.
+      // Story pass: a bigger, closer frame (less empty dark), between the header and the rail.
       let fx: number, fy: number, fw: number, fh: number;
+      let capEdge = 0; // the caption's inner edge (desktop): narrow panels sit next to it, not far across the screen
+      const top = 74, bottom = SH - 100;
       if (tablet) {
-        fx = SW / 2; fy = SH * 0.39; fw = SW * 0.82; fh = SH * 0.42;
+        const tTop = 92, tBottom = SH * 0.58;
+        fx = SW / 2; fy = (tTop + tBottom) / 2; fw = SW * 0.88; fh = tBottom - tTop;
       } else {
-        const capW = Math.min(500, SW * 0.36);
-        const free = SW - capW - SW * 0.08;
-        fx = rtl ? free / 2 + SW * 0.02 : SW - free / 2 - SW * 0.02;
-        fy = SH * 0.53; fw = free * 0.86; fh = SH * 0.66;
+        const capW = Math.min(440, SW * 0.31);
+        const free = SW - capW - SW * 0.04 - SW * 0.045;
+        fx = rtl ? SW * 0.025 + free / 2 : SW - SW * 0.025 - free / 2;
+        fy = (top + bottom) / 2; fw = free * 0.95; fh = (bottom - top) * 0.95;
+        capEdge = rtl ? SW - SW * 0.04 - capW : SW * 0.04 + capW;
       }
+      stage.dataset.frame = [fx - fw / 2, fy - fh / 2, fw, fh].map((v) => v.toFixed(0)).join(",");
+      anchors = THREAD.map((sel) => {
+        const el = shell.querySelector<HTMLElement>(sel);
+        if (!el) return { x: W / 2, y: H / 2, layer: "shell" };
+        const b = offsetIn(el, shell);
+        const layer = el.closest<HTMLElement>("[data-layer]")?.dataset.layer ?? "shell";
+        return { x: b.x + b.w / 2, y: b.y + b.h / 2, layer };
+      });
+      if (token) { tokenW = token.offsetWidth; tokenH = token.offsetHeight; }
+      if (trailCv) {
+        trailDpr = Math.min(1.5, window.devicePixelRatio || 1);
+        trailCv.width = Math.round(SW * trailDpr); trailCv.height = Math.round(SH * trailDpr);
+      }
+      scene?.resize();
       stage.style.setProperty("--fx", `${fx.toFixed(0)}px`);
       stage.style.setProperty("--fy", `${fy.toFixed(0)}px`);
       poses = STEPS.map((name, i) => {
         if (name === "shell") {
           // a tall, slightly tilted establishing shot; the lower edge falls into the floor shadow
-          const s = Math.min((SW * 0.8) / W, (SH * 1.0) / H, 1);
-          return { x: SW / 2, y: SH * 0.6, s, rx: 16, ry: 0, cx: W / 2, cy: H / 2 };
+          const s = Math.min((SW * 0.9) / W, (SH * 1.12) / H, 1.1);
+          return { x: SW / 2, y: SH * 0.6, s, rx: 15, ry: 0, cx: W / 2, cy: H / 2 };
         }
         const els = Array.from(shell.querySelectorAll<HTMLElement>(`[data-layer="${name}"]`));
         if (!els.length) return { x: fx, y: fy, s: 0.8, rx: 0, ry: 0, cx: W / 2, cy: H / 2 };
@@ -160,15 +263,27 @@ export function LandingDepth() {
         const r = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
         // the focused layer is lifted toward the viewer (CSS translateZ), which magnifies it about
         // the perspective origin: compensate scale and position so it lands exactly in the frame
-        const lift = (name === "security" ? 200 : 150) + (LAYER_Z[name] ?? 2) * 0.6 * 60;
+        const lift = liftOf(name, HOLD_EX);
         const m = PERSPECTIVE / (PERSPECTIVE - lift);
         const ox = SW / 2, oy = SH * 0.44;
-        const s = clamp(Math.min(fw / r.w, fh / r.h), 0.45, 1.3) / m;
+        // tall, narrow panels (journal, coach) would fill only ~a quarter of the screen if framed whole:
+        // push in closer and keep their top (where the trade sits) in frame; the last rows fall into the floor shadow
+        const crop = (name === "journal" || name === "coach") && fh / r.h < fw / r.w ? (tablet ? 1.12 : 1.3) : 1;
+        const k = clamp(Math.min(fw / r.w, (crop * fh) / r.h), 0.45, 1.6);
+        const cyc = r.h * k > fh + 1 ? r.y + (fh - 8) / k / 2 : r.y + r.h / 2;
+        const s = k / m;
         const side = i % 2 ? 1 : -1;
+        // compose panel + caption as one group: a narrow panel moves toward the caption
+        let px = fx;
+        if (capEdge) {
+          const half = (r.w * k) / 2, gap = SW * 0.06;
+          px = rtl ? Math.max(fx, capEdge - gap - half) : Math.min(fx, capEdge + gap + half);
+        }
         return {
-          x: ox + (fx - ox) / m, y: oy + (fy - oy) / m, s, rx: 6,
+          fx: px, fy,
+          x: ox + (px - ox) / m, y: oy + (fy - oy) / m, s, rx: 5,
           ry: tablet ? side * 4 : (rtl ? -1 : 1) * (7 + side * 3),
-          cx: r.x + r.w / 2, cy: r.y + r.h / 2,
+          cx: r.x + r.w / 2, cy: cyc,
         };
       });
     };
@@ -179,14 +294,51 @@ export function LandingDepth() {
       return { top, len: Math.max(1, tour.offsetHeight - window.innerHeight) };
     };
 
+    // chapter 04: the trade's fields scramble into ciphertext, then the vault locks
+    let encRaf = 0;
+    const encrypt = () => {
+      const vault = shell?.querySelector<HTMLElement>(".thread-vault");
+      if (!vault) return;
+      const codes = Array.from(vault.querySelectorAll<HTMLElement>(".tv-cipher"));
+      codes.forEach((c) => { c.dataset.final = c.dataset.final ?? c.textContent ?? ""; c.textContent = c.dataset.final; });
+      if (encRaf) cancelAnimationFrame(encRaf);
+      vault.classList.remove("tv-run", "tv-scramble", "tv-done");
+      void vault.offsetWidth;
+      vault.classList.add("tv-run");
+      later(() => {
+        vault.classList.add("tv-scramble");
+        const t0 = performance.now();
+        const D = 1100;
+        const stepFn = (now: number) => {
+          const k = clamp((now - t0) / D);
+          codes.forEach((c, ci) => {
+            const fin = c.dataset.final ?? "";
+            const kk = clamp(k * 1.25 - ci * 0.1);
+            const keep = Math.floor(fin.length * kk);
+            let out = fin.slice(0, keep);
+            for (let j = keep; j < fin.length; j++) out += CIPHER[(Math.random() * CIPHER.length) | 0];
+            c.textContent = out;
+          });
+          if (k < 1) encRaf = requestAnimationFrame(stepFn);
+          else { encRaf = 0; codes.forEach((c) => { c.textContent = c.dataset.final ?? ""; }); vault.classList.add("tv-done"); }
+        };
+        encRaf = requestAnimationFrame(stepFn);
+      }, 900);
+    };
+
     const play = (step: number) => {
       if (!shell) return;
       const name = STEPS[step];
+      const pop = (sel: string, cls = "d3-pop") => {
+        const el = shell.querySelector<HTMLElement>(sel);
+        if (el) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+      };
       if (name === "journal") {
         shell.querySelectorAll<HTMLElement>('[data-layer="journal"] .tl-row').forEach((row, i) => {
           row.style.setProperty("--ri", String(i));
           row.classList.remove("d3-in"); void row.offsetWidth; row.classList.add("d3-in");
         });
+        pop('[data-thread="journal"]', "d3-sync");
       } else if (name === "analytics") {
         const p = shell.querySelector<SVGPathElement>('[data-layer="analytics"] .eq-path');
         if (p) {
@@ -202,18 +354,22 @@ export function LandingDepth() {
           f.style.transition = ""; f.style.strokeDashoffset = (163.4 * (1 - pct / 100)).toFixed(1);
         });
         replayBars(shell.querySelectorAll<HTMLElement>(".db-kpis .k-bar i"), "width", "w", 120);
+        pop('[data-thread="analytics"]');
       } else if (name === "coach") {
         const ins = shell.querySelector<HTMLElement>('[data-layer="coach"] .ai-insight');
         ins?.classList.remove("d3-type"); void ins?.offsetWidth; ins?.classList.add("d3-type");
         replayBars(shell.querySelectorAll<HTMLElement>('[data-layer="coach"] .psy-track i'), "width", "w", 140);
         shell.querySelectorAll<HTMLElement>('[data-layer="coach"] .psy-top span').forEach((el) => countUp(el, 1300));
+        pop('[data-thread="coach"]');
       } else if (name === "security") {
         shell.querySelectorAll<HTMLElement>('[data-layer="security"] .sec-item').forEach((it, i) => {
           it.style.setProperty("--ri", String(i));
           it.classList.remove("d3-in"); void it.offsetWidth; it.classList.add("d3-in");
         });
+        encrypt();
       } else if (name === "growth") {
         replayBars(shell.querySelectorAll<HTMLElement>('[data-layer="growth"] .cb i'), "height", "h", 55);
+        pop('[data-thread="growth"]', "d3-grow");
       }
     };
 
@@ -229,6 +385,10 @@ export function LandingDepth() {
         L.classList.toggle("is-dim", step > 0 && !on && L.dataset.layer !== "shell");
       });
       caps.forEach((c) => c.classList.toggle("on", Number(c.dataset.step) === step));
+      shell?.querySelectorAll<HTMLElement>("[data-thread]").forEach((el) => {
+        el.classList.toggle("is-thread", step > 0 && el.matches(THREAD[step] ?? "-"));
+      });
+      scene?.set({ tint: TINT_RGB[TINTS[step] ?? "gold"] ?? [233, 196, 92] });
       dots.forEach((d) => {
         const g = Number(d.dataset.go);
         d.classList.toggle("on", g === step);
@@ -243,15 +403,19 @@ export function LandingDepth() {
       const u = clamp(tS / 0.94) * n; // the last 6% of the scroll holds the final chapter
       const i = Math.min(n - 1, Math.floor(u));
       const f = u - i;
-      const e = ease((f - 0.22) / 0.62); // hold ~22% at each chapter, then one continuous move
+      const e = ease((f - 0.12) / 0.76); // hold ~12% at each chapter, then one long continuous move
       const A = poses[i], B = poses[i + 1];
       if (!A || !B) return;
       const arc = Math.sin(e * Math.PI); // 0 at both ends, 1 mid-move
       // dolly: pull back mid-move and push in on arrival (a crane between two shots)
       const dolly = 1 - arc * 0.16;
+      // never a dead stop: while a chapter holds, the camera keeps a slow push-in and drift
+      const near = u - Math.round(u);
+      const still = (1 - arc) * (1 - arc);
       const p: Pose = {
-        x: lerp(A.x, B.x, e), y: lerp(A.y, B.y, e) + arc * 18, s: lerp(A.s, B.s, e) * dolly,
-        rx: lerp(A.rx, B.rx, e) + arc * 5, ry: lerp(A.ry, B.ry, e), cx: lerp(A.cx, B.cx, e), cy: lerp(A.cy, B.cy, e),
+        x: lerp(A.x, B.x, e), y: lerp(A.y, B.y, e) + arc * 18, s: lerp(A.s, B.s, e) * dolly * (1 + near * 0.05 * still),
+        rx: lerp(A.rx, B.rx, e) + arc * 5, ry: lerp(A.ry, B.ry, e) + near * 2.4 * still * (rtl ? -1 : 1),
+        cx: lerp(A.cx, B.cx, e), cy: lerp(A.cy, B.cy, e),
       };
       // approach: the stage rises into view tilted back and exploded, then assembles
       const rise = 1 - ease(approachS);
@@ -264,7 +428,7 @@ export function LandingDepth() {
         `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${p.s.toFixed(4)}) ` +
         `translate3d(${(-p.cx).toFixed(1)}px,${(-p.cy).toFixed(1)}px,0)`;
       // explode: fully apart while rising, settled on the overview, slightly apart while touring
-      const settled = i === 0 ? lerp(0.2, 0.6, e) : 0.6 + arc * 0.35;
+      const settled = i === 0 ? lerp(0.12, HOLD_EX, e) : HOLD_EX + arc * 0.45;
       const ex = Math.max(rise * 1.5, settled);
       shell.style.setProperty("--ex", ex.toFixed(3));
       // specular sheen sweeps across the glass as the camera turns
@@ -278,6 +442,56 @@ export function LandingDepth() {
         d.style.setProperty("--seg", k.toFixed(3));
       });
       setStep(e > 0.5 ? i + 1 : i);
+      // the trade travels between its anchors in camera space, arcing toward the viewer
+      if (token && anchors.length === STEPS.length) {
+        const a = anchors[i]!, b = anchors[i + 1]!;
+        const za = i === 0 ? 30 : liftOf(a.layer, HOLD_EX) + 30, zb = liftOf(b.layer, HOLD_EX) + 30;
+        const tx = lerp(a.x, b.x, e), ty = lerp(a.y, b.y, e) - arc * 46, tz = lerp(za, zb, e) + arc * 150;
+        // on screen for the whole move: it lifts off just after the hold, flies, then settles onto its
+        // anchor and shrinks into it while the next chapter's highlight takes over
+        const fin = clamp((f - 0.06) / 0.08), land = clamp((f - 0.9) / 0.1);
+        const vis = (i === 0 ? clamp(e * 5) : fin) * (1 - land);
+        const sc = (0.92 + arc * 0.2) * (1 - land * 0.35);
+        token.style.transform = `translate3d(${(tx - tokenW / 2).toFixed(1)}px,${(ty - tokenH / 2).toFixed(1)}px,${tz.toFixed(1)}px) scale(${sc.toFixed(3)})`;
+        token.style.opacity = vis.toFixed(3);
+        tokenVis = vis;
+      }
+      if (scene) {
+        const SW = stage!.clientWidth, SH = stage!.clientHeight;
+        const fx = lerp(A.fx ?? SW / 2, B.fx ?? SW / 2, e), fy = lerp(A.fy ?? SH * 0.55, B.fy ?? SH * 0.55, e);
+        scene.set({ fx, fy, yaw: ry, pitch: rx - 6, arc, rise });
+      }
+    };
+
+    // light trail behind the travelling trade (screen space, fades in ~0.45 s)
+    let tokenVis = 0;
+    const drawTrail = (now: number) => {
+      if (!trailCtx || !trailCv || !stage) return false;
+      if (token && tokenVis > 0.06) {
+        const r = token.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+        const x = r.left - sr.left + r.width / 2, y = r.top - sr.top + r.height / 2;
+        const lastP = trail[trail.length - 1];
+        if (!lastP || Math.hypot(lastP.x - x, lastP.y - y) > 0.8) trail.push({ x, y, t: now });
+      }
+      while (trail.length && now - trail[0]!.t > 450) trail.shift();
+      trailCtx.setTransform(trailDpr, 0, 0, trailDpr, 0, 0);
+      trailCtx.clearRect(0, 0, trailCv.width, trailCv.height);
+      if (trail.length < 2) return trail.length > 0;
+      trailCtx.lineCap = "round";
+      // additive light only: a translucent gold stroke over bright glass read as a dark outline
+      trailCtx.globalCompositeOperation = "lighter";
+      for (let pass = lite ? 1 : 0; pass < 2; pass++) {
+        for (let j = 1; j < trail.length; j++) {
+          const p0 = trail[j - 1]!, p1 = trail[j]!;
+          const age = clamp((now - p1.t) / 450);
+          const head = j / (trail.length - 1);
+          const a = (1 - age) * head;
+          trailCtx.strokeStyle = pass === 0 ? `rgba(255,214,120,${(a * 0.07).toFixed(3)})` : `rgba(255,240,196,${(a * 0.85).toFixed(3)})`;
+          trailCtx.lineWidth = pass === 0 ? 7 * head + 3 : 0.8 + head * 1.8;
+          trailCtx.beginPath(); trailCtx.moveTo(p0.x, p0.y); trailCtx.lineTo(p1.x, p1.y); trailCtx.stroke();
+        }
+      }
+      return true;
     };
 
     const applyDepth = () => {
@@ -312,9 +526,9 @@ export function LandingDepth() {
     let last = 0;
     const tick = (now: number) => {
       raf = 0;
-      const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
+      const dt = Math.min(0.3, last ? (now - last) / 1000 : 0.016); // a slow frame advances by its real duration, so the camera never trails the scroll
       last = now;
-      const k = 1 - Math.exp(-dt * 7.5); // critically-damped-ish follow (~130ms time constant)
+      const k = 1 - Math.exp(-dt * 9); // critically-damped-ish follow (~110ms time constant)
       const kp = 1 - Math.exp(-dt * 4);
       tS += (tT - tS) * k;
       hS += (hT - hS) * k;
@@ -329,13 +543,15 @@ export function LandingDepth() {
       }
       const tourVisible = tour ? (() => { const r = tour.getBoundingClientRect(); return r.bottom > -50 && r.top < window.innerHeight + 50; })() : false;
       if (tourVisible) applyTour();
-      const moving = Math.abs(tT - tS) > 0.0004 || Math.abs(hT - hS) > 0.0004 || Math.abs(approachT - approachS) > 0.0004 ||
+      const trailing = drawTrail(now);
+      const moving = trailing || Math.abs(tT - tS) > 0.0004 || Math.abs(hT - hS) > 0.0004 || Math.abs(approachT - approachS) > 0.0004 ||
         Math.abs(pxT - pxS) > 0.001 || Math.abs(pyT - pyS) > 0.001;
-      if (moving) raf = requestAnimationFrame(tick); else last = 0;
+      if (moving) raf = requestAnimationFrame(tick);
+      else { last = 0; root.dataset.d3Idle = "1"; } // camera at rest (also read by the capture scripts)
     };
-    const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    const kick = () => { if (!raf) { delete root.dataset.d3Idle; raf = requestAnimationFrame(tick); } };
     const onScroll = () => { readTargets(); kick(); };
-    const onResize = () => { measure(); lastStep = -1; readTargets(); tS = tT; hS = hT; approachS = approachT; kick(); };
+    const onResize = () => { measure(); if (phone && scene) { scene.destroy(); scene = null; tour?.classList.remove("gl-on"); } makeScene(); syncScene(); lastStep = -1; readTargets(); tS = tT; hS = hT; approachS = approachT; kick(); };
     const onPointer = (ev: PointerEvent) => {
       if (!fine || phone) return;
       pxT = ev.clientX / window.innerWidth - 0.5;
@@ -371,7 +587,28 @@ export function LandingDepth() {
       m.addEventListener("pointerleave", magLeave);
     });
 
+    const goLite = () => {
+      lite = true;
+      root.classList.add("d3-lite");
+      scene?.destroy(); scene = null;
+      tour?.classList.remove("gl-on");
+    };
+    const makeScene = () => {
+      if (lite || phone || !glCv || scene) return;
+      scene = createTourScene(glCv, { particles: tablet ? 70 : 130, watchFps: !forced, onSlow: goLite });
+      if (scene) { tour?.classList.add("gl-on"); lastStep = -1; }
+    };
+    let tourOn = false;
+    const syncScene = () => scene?.active(tourOn && !document.hidden);
+    const io = tour && "IntersectionObserver" in window
+      ? new IntersectionObserver((es) => { tourOn = es.some((x) => x.isIntersecting); syncScene(); })
+      : null;
+    if (tour) io?.observe(tour);
+    const onVis = () => syncScene();
+    document.addEventListener("visibilitychange", onVis);
+
     measure();
+    makeScene();
     readTargets();
     tS = tT; hS = hT; approachS = approachT;
     kick();
@@ -386,6 +623,12 @@ export function LandingDepth() {
 
     return () => {
       window.clearTimeout(late);
+      timers.forEach((t) => window.clearTimeout(t));
+      if (encRaf) cancelAnimationFrame(encRaf);
+      io?.disconnect();
+      document.removeEventListener("visibilitychange", onVis);
+      scene?.destroy();
+      wires?.remove();
       if (raf) cancelAnimationFrame(raf);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
@@ -396,7 +639,7 @@ export function LandingDepth() {
         m.removeEventListener("pointermove", magMove);
         m.removeEventListener("pointerleave", magLeave);
       });
-      root.classList.remove("d3", "d3-phone", "d3-tablet");
+      root.classList.remove("d3", "d3-phone", "d3-tablet", "d3-lite");
     };
   }, []);
   return null;

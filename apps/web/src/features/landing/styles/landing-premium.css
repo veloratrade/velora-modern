@@ -112,12 +112,6 @@ html.d3:not(.d3-phone) .hero .chip-2 { translate: calc(var(--px, 0) * -40px) cal
 .db-hero .kpi .k-head { flex-wrap: wrap; row-gap: 2px; }
 .db-hero .kpi .k-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .hero .scroll-hint { color: #8a836f; letter-spacing: .3em; font-size: 11px; }
-/* exploded assembly: deeper start + a soft focus pull as layers settle */
-@keyframes d3-assemble {
-  0% { translate: 0 calc(var(--z, 1) * -22px) calc(var(--z, 1) * 190px); opacity: 0; filter: blur(8px); }
-  60% { filter: blur(0); }
-}
-
 /* =========================== TOUR: stage, light, glass =========================== */
 .tour { position: relative; }
 .tour-stage { position: relative; }

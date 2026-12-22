@@ -7,6 +7,8 @@ import { TourCaptions } from "./TourCaptions";
 
 export function DashboardPreview({ l }: { l: LandingI18n }) {
   const { t, ta, d, f } = l;
+  // the story's sample trade (the first journal row): it travels through all five chapters
+  const trade = f("currency", "235", {"maximumFractionDigits":0,"signDisplay":"always"}, "USD");
   return (
     <>
       <section className="sec-pt-30" id="dashboard">
@@ -29,6 +31,7 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
           {" "}
           <div className="tour" id="tour" data-tour="" aria-label={ta("landing.tour.aria")}>
           <div className="tour-stage">
+          <canvas className="tour-gl" aria-hidden="true" />
           <div className="tour-env" aria-hidden="true">
             <i className="tour-glow" />
             <i className="tour-floor" />
@@ -37,6 +40,12 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
           <span className="tour-sample">{t("landing.tour.sample")}</span>
           <div className="tour-cam" data-tour-cam="">
           <div className="db-shell" data-layer="shell">
+            <i className="tour-slab" aria-hidden="true"><i /><i /><i /></i>
+            <div className="tour-trade" aria-hidden="true">
+              <i className="tt-dot" />
+              <b>{t("common.xauusd.buy.99fd3f2e")}</b>
+              <span className="tt-pnl">{trade}</span>
+            </div>
             {" "}
             <div className="db-chrome">
               {" "}
@@ -261,8 +270,13 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
                         <line className="eq-gridline" x1="0" x2="620" y1="160" y2="160" />
                         <path className="eq-area" d="M10,152 C55,134 85,146 125,126 C165,108 200,120 240,102 C280,86 315,96 355,78 C395,62 425,72 465,54 C505,38 545,44 610,26 L610,200 L10,200 Z" data-dday="M10,120 C45,132 62,94 92,102 C122,110 140,78 170,86 C200,94 222,62 252,70 C282,78 300,50 330,58 C360,66 382,42 412,50 C442,58 470,34 520,38 C560,41 585,30 610,28 L610,200 L10,200 Z" data-dmonth="M10,168 C60,152 90,160 130,140 C170,122 200,134 240,114 C280,96 310,106 350,86 C390,68 420,78 460,60 C500,42 540,50 610,28 L610,200 L10,200 Z" data-dweek="M10,152 C55,134 85,146 125,126 C165,108 200,120 240,102 C280,86 315,96 355,78 C395,62 425,72 465,54 C505,38 545,44 610,26 L610,200 L10,200 Z" fill="url(#lgArea)" />
                         <path className="eq-path" d="M10,152 C55,134 85,146 125,126 C165,108 200,120 240,102 C280,86 315,96 355,78 C395,62 425,72 465,54 C505,38 545,44 610,26" data-dday="M10,120 C45,132 62,94 92,102 C122,110 140,78 170,86 C200,94 222,62 252,70 C282,78 300,50 330,58 C360,66 382,42 412,50 C442,58 470,34 520,38 C560,41 585,30 610,28" data-dmonth="M10,168 C60,152 90,160 130,140 C170,122 200,134 240,114 C280,96 310,106 350,86 C390,68 420,78 460,60 C500,42 540,50 610,28" data-dweek="M10,152 C55,134 85,146 125,126 C165,108 200,120 240,102 C280,86 315,96 355,78 C395,62 425,72 465,54 C505,38 545,44 610,26" />
+                        <circle className="eq-ring" cx="610" cy="26" r="9" />
                         <circle className="eq-dot" cx="610" cy="26" r="4" />
                       </svg>
+                      <span className="thread-tag eq-tag" data-thread="analytics">
+                        <small>{t("landing.tour.thread.newest")}</small>
+                        <b>{trade}</b>
+                      </span>
                       {" "}
                     </div>
                     {" "}
@@ -289,6 +303,11 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
                           <span>{t("common.in.the.last.3.trades.early.profit.3df14bce")}</span>
                         </span>
                         {" "}
+                      </div>
+                      <div className="thread-ref" data-thread="coach">
+                        <span className="thread-ref-label">{t("landing.tour.thread.coach")}</span>
+                        <b>{t("common.xauusd.buy.99fd3f2e")}</b>
+                        <span className="thread-ref-pnl">{trade}</span>
                       </div>
                       {" "}
                       <div className="psy-bars">
@@ -346,11 +365,12 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
                       {" "}
                       <div className="tl-list">
                         {" "}
-                        <div className="tl-row">
+                        <div className="tl-row" data-thread="journal">
                           <span className="tl-dot up" />
                           <div className="tl-mid">
                             <b>{t("common.xauusd.buy.99fd3f2e")}</b>
                             <span data-format="time">{f("time", "09:42", undefined)}</span>
+                            <span className="thread-badge">{t("landing.tour.thread.synced")}</span>
                           </div>
                           <div className="tl-tags">
                             <span className="tl-tag">
@@ -424,7 +444,7 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
                       <span className="p-sub">{t("common.last.12.months.net.p.l.per.c8dec9f5")}</span>
                     </div>
                     {" "}
-                    <div className="cons-bars">
+                    <div className="cons-bars" data-avg={ta("landing.tour.chart.average")}>
                       {" "}
                       <div className="cb" data-score="62">
                         <i data-h="62" />
@@ -482,6 +502,12 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
                       </div>
                       {" "}
                       <div className="cb hot" data-score="86">
+                        <b className="cb-add" data-thread="growth" aria-hidden="true">
+                          <em className="thread-tag cb-tag">
+                            <small>{t("landing.tour.thread.month")}</small>
+                            <span>{trade}</span>
+                          </em>
+                        </b>
                         <i data-h="86" />
                         <span>{t("common.esfand.7c1bdb0e")}</span>
                       </div>
@@ -515,10 +541,27 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
                 <b>{t("common.settings.a8a6c676")}</b>
                 <span className="p-sub">{t("landing.tour.ch4.label")}</span>
               </div>
+              <div className="thread-vault" data-thread="security">
+                <div className="tv-head">
+                  <svg fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect height="10" rx="2.5" stroke="currentColor" strokeWidth="1.7" width="16" x="4" y="10" />
+                    <path className="tv-shackle" d="M8 10V7a4 4 0 018 0v3" stroke="currentColor" strokeWidth="1.7" />
+                  </svg>
+                  <span className="tv-state tv-state-run">{t("landing.tour.thread.encrypting")}</span>
+                  <span className="tv-state tv-state-done">{t("landing.tour.thread.encrypted")}</span>
+                  <span className="tv-algo">{d("AES-256-GCM")}</span>
+                </div>
+                <div className="tv-fields">
+                  <span className="tv-f"><span className="tv-plain">{t("common.xauusd.buy.99fd3f2e")}</span><code className="tv-cipher">{"q7Rk2vXe9TbN0wLc"}</code></span>
+                  <span className="tv-f"><span className="tv-plain">{trade}</span><code className="tv-cipher">{"Zf41uHs8Pa"}</code></span>
+                  <span className="tv-f"><span className="tv-plain">{f("time", "09:42", undefined)}</span><code className="tv-cipher">{"c3Jm0Q=="}</code></span>
+                </div>
+              </div>
               <SecurityItems l={l} compact />
             </div>
           </div>
           </div>
+          <canvas className="tour-trail" aria-hidden="true" />
           <i className="tour-vignette" aria-hidden="true" />
           <TourCaptions l={l} />
           </div>

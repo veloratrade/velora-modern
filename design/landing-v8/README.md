@@ -130,6 +130,76 @@ deterministically with Chromium begin-frame control (`tools/rec2.mjs`: one scree
 **Still open**: real-device checks (Safari 3D + backdrop blur, low-end Android), a Lighthouse/INP
 pass, the emoji tofu in the AI chat chips on Linux headless (font only), and the `parity/` specs.
 
+## Story pass (2026-12-22, third commit)
+
+Owner: "make it more professional — if it improves it, do it." Approved plan, six points. Copy meaning,
+features and section order are unchanged; new micro-labels are in the catalogs (`landing.tour.thread.*`,
+`landing.nav.more`, fa + en). All dashboard numbers stay labelled «دادهٔ نمونه» / "Sample data".
+
+**Critique of the premium pass** (what still read as a demo, not a product film): the five chapters were
+five unrelated close-ups with no thread between them; the focused panel used ~25–35% of the screen and
+floated far from its caption, leaving a dark void between them; the light was flat CSS gradients; the
+hero's "assembly" was a fade (layers did not visibly come apart); the header had ten items; and nothing
+protected weak devices from the blur and depth of field.
+
+**What changed**
+
+1. **One trade, one story.** The first journal row (XAUUSD — خرید, +$235, 09:42) is the thread
+   (`[data-thread]` anchors in `DashboardPreview.tsx`). 01 ثبت: it drops in from the top, flashes and
+   gets a «همگام شد» badge. 02 تحلیل: it is the newest point at the end of the equity curve (pulsing
+   ring + «آخرین معامله +$235» tag) while the KPIs count up. 03 مربی هوش مصنوعی: a «مرور معامله» chip
+   under the coach's insight names it. 04 امنیت: a vault row above the security items shows its three
+   fields in plain text, scrambles them into ciphertext and closes the lock («در حال رمزنگاری» →
+   «رمزنگاری‌شده», AES-256-GCM). 05 رشد: it grows on top of this month's bar («این ماه +$235»).
+   Between chapters a glass token of the trade (`.tour-trade`, in camera space) flies from anchor to
+   anchor on an arc toward the viewer, with a thin gold light trail (`.tour-trail`, 2D canvas) behind it.
+   Static layouts (phone, reduced motion, no JS) show every thread element in its final state.
+2. **Bigger, closer dashboard.** Narrower caption column (min(440px, 31vw)), focus frame between the
+   header and the rail (95% of the free area), max close-up scale 1.42, the monthly chart taller in the
+   tour, and narrow panels composed next to their caption (panel + caption read as one group). Camera:
+   same continuous spring-smoothed shot, plus a slow push-in/drift while a chapter holds, so it never
+   stops dead; layers float less while holding (`HOLD_EX` 0.35) so the dashboard reads as one glass slab,
+   with thin back planes (`.tour-slab`) giving it thickness. Layout check in `tools/shot4.mjs`: at every
+   chapter (1440×900 fa/en, 1024×768, 820×1180) the focused panel is fully on screen and overlaps
+   neither the caption nor the rail.
+3. **Real light and depth.** `tourScene.ts`: one small WebGL canvas behind the live HTML panels —
+   slow fbm haze, a beam of light over the focus, a floor reflection under it, film grain, and 130
+   drifting bokeh particles (70 on tablet), tinted by chapter and shifted by the camera's yaw/pitch.
+   Half resolution, two draw calls, runs only while the tour is on screen and the tab is visible.
+   No WebGL / context lost → the CSS glow, beam and floor stay (`.tour.gl-on` toggles them).
+4. **Signature hero moment.** Pure CSS (starts at first paint, no wait for hydration): `@property --asm`
+   animates 1 → 0 with a spring-like settle (`vl-hero-snap`). The layers hang apart in Z (frame tilted,
+   frame edge invisible), linked to the base plane by thin light lines with sparks at the corners
+   (`.d3-wires`, added by `LandingDepth`), then snap together with a small overshoot; the frame's glass
+   edge appears with a rim flash and one sheen sweep, then the float chips pop in. Scrolling then splits
+   the layers again (`--hp`) as before.
+5. **Simpler nav.** Header: ویژگی‌ها, داشبورد, هوش مصنوعی, محصول, قیمت‌گذاری + «بیشتر» menu (سوالات,
+   وبلاگ, the coming-soon items and «نقشه راه کامل») + ورود + primary CTA + locale switcher. Blog and
+   roadmap were already in the footer; FAQ was added there too. Mobile menu shows the same items.
+6. **Performance guard.** `html.d3-lite` when Save-Data is on, `deviceMemory <= 2`, `hardwareConcurrency
+   <= 2`, or both `<= 4`; also switched on at runtime if the WebGL loop sustains < 25 fps (avg frame
+   > 40 ms or > 15 of 60 frames over 50 ms). Lite: no depth-of-field blur, no WebGL/particles, no
+   backdrop blur, no sheen, no blur in the row animations. `?fx=full|lite` (or `localStorage
+   velora.fx`) overrides the detection for QA and capture. The spring's frame step is capped at 100 ms
+   so a slow device still catches up. `prefers-reduced-motion` stays flat and calm (no hero snap, no
+   wires); phone keeps the light vertical version, no sideways scroll (scrollWidth = 390).
+
+**Files**: `LandingDepth.tsx` (thread, trail, tiers, wires, framing), new `tourScene.ts`, new
+`styles/landing-story.css` (imported last in `src/app/layout.tsx`), `styles/landing-3d.css` (hero snap),
+`styles/landing-premium.css` (old assemble keyframes removed), `sections/DashboardPreview.tsx`,
+`sections/SiteHeader.tsx`, `sections/SiteFooter.tsx`, `messages/{fa,en}/landing-interactive.json`.
+
+**Previews** (`previews/`, from `next build` + `next start`, headless Chromium with SwiftShader WebGL,
+`?fx=full`): `story-desktop-hero-exploded` / `-snapping` / `-assembled`, `story-desktop-ch0-overview`,
+`story-desktop-ch1-record` … `ch5-growth`, `story-desktop-ch1b-travel` (token in flight), `story-en-*`,
+`story-tablet-1024-*`, `story-tablet-820-*`, `story-phone-*`, `story-reduced-*`, `story-lite-ch2-analyze`,
+`story-desktop-nav-more`, and `story-scroll-tour.mp4` (1280×800, 30 fps; recorded with begin-frame
+control from the first paint, so it includes the hero snap). Scripts: `tools/shot4.mjs`, `tools/rec3.mjs`.
+
+**Still open**: real-device checks (Safari: `@property` animation and 3D + backdrop blur; a low-end
+Android to confirm the lite tier triggers), the AVERAGE label in the monthly chart is a legacy hard-coded
+Latin string, a Lighthouse/INP pass, and the `parity/` specs.
+
 ## Previews (first pass)
 
 `previews/`: desktop 1440×900 chapters (`desktop-ch0` to `ch5`), phone 390×844, and

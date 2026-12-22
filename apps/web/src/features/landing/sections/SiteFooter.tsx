@@ -112,6 +112,8 @@ export function SiteFooter({ l }: { l: LandingI18n }) {
             {" "}
             <a href="#roadmap">{t("common.roadmap.44b96602")}</a>
             {" "}
+            <a href="#faq">{t("common.faq.d874deb8")}</a>
+            {" "}
             <a href="#">{t("common.changelog.443b7188")}</a>
             {" "}
             <a href="#">
