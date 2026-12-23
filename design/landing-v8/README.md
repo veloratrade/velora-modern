@@ -229,6 +229,30 @@ the light trail can still cross panel text for a few frames right after a landin
 mid-settle, e.g. the tablet coach shot); the overview shot (ch0) is still small text; every capture is
 SwiftShader software WebGL, so real-GPU colour and grain may differ.
 
+## Pro pass (2026-12-22/23, three rounds, branch `design/landing-ui-3d`)
+
+Owner feedback after the story pass: "Great, but make it more professional." Bar: Linear, Stripe, Apple product
+pages. Three harsh art-direction rounds, scored out of 10, target 9. Full notes, scores, debts and owner
+questions are in `design/landing-v9/HANDOFF.md`; this is the summary. Content, copy keys, i18n (fa RTL first,
+en), section order, real product components and the sample-data labels are unchanged.
+
+- **Round 1 (`1feec9cc`)**: restraint (calmer hold tilt, hairline focus edges instead of coloured halos, one glass
+  edge, fewer and dimmer bokeh/stars, no looping button shine), a strict type scale (12·13·14·16·20·28·40·56) and
+  radii (8/12/16/24), the growth close-up enlarged (~17% → 30% of the screen), the ch0 establishing shot near 1:1,
+  pricing featured card as dark glass, the footer in page ink with an RTL layout, newsletter "subscribed" bug fixed.
+  New stylesheet `landing-pro.css` (overrides only, loaded last).
+- **Round 2 (`3739215`)**: ch0 frames KPIs + the whole equity curve; ch5 gets a labelled 50–100 y-axis in the tour
+  close-up (honest, labelled); tablet frames end above each chapter's own caption; the trail skips segments over
+  the departing/arriving panels; compact header CTA; pricing on one plane; footer columns per breakpoint; legacy
+  transitions unified to 240/480/800 ms on `--pro-ease`.
+- **Round 3 (this round)**: the trade token no longer cross-fades over its own row (that read as doubled text):
+  opacity switches in about a frame while scale carries the lift-off and landing; the ch5 token lands on the
+  "this month" tag at the top of the bar instead of the chart baseline; an empty light-trail canvas is cleared and
+  hidden at rest (fixes a frozen stroke the deterministic recorder showed over ch5); en hero KPI "Performance
+  Consistency" wraps instead of truncating; the tour dashboard's secondary text has more contrast for the scaled
+  overview; the tablet security close-up starts under the header (about 16% larger). Fresh 30 fps film
+  `design/landing-v9/previews/preview-v11/scroll-tour.mp4` and stills `design/landing-v9/previews/pro-r3-*.jpg`.
+
 ## Previews (first pass)
 
 `previews/`: desktop 1440×900 chapters (`desktop-ch0` to `ch5`), phone 390×844, and

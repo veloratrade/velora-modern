@@ -237,8 +237,23 @@ export function LandingDepth() {
       anchors = THREAD.map((sel) => {
         const el = shell.querySelector<HTMLElement>(sel);
         if (!el) return { x: W / 2, y: H / 2, layer: "shell" };
-        const b = offsetIn(el, shell);
         const layer = el.closest<HTMLElement>("[data-layer]")?.dataset.layer ?? "shell";
+        // r3: the growth anchor is this month's "+$235" tag above its bar. Measured analytically: the bar may be
+        // collapsed (replay start) when this runs, and the tour chart's columns are shifted with CSS `translate`
+        // (twice the plot height, clipped at the floor; see landing-pro.css), which offsetTop does not include.
+        // Visible bar top = bar bottom (layout) + h/2 (translate) - h·v/100, h = column height, v = data-h.
+        const cb = layer === "growth" ? el.closest<HTMLElement>(".cb") : null;
+        const bar = cb?.querySelector<HTMLElement>(":scope > i");
+        const tag = el.querySelector<HTMLElement>(".cb-tag");
+        if (cb && bar && tag) {
+          const h = cb.offsetHeight, v = Number(bar.dataset.h ?? 0);
+          const ib = offsetIn(bar, shell);
+          const shifted = getComputedStyle(cb).translate !== "none";
+          const top = ib.y + ib.h + (shifted ? h / 2 : 0) - (h * v) / 100;
+          const tb = offsetIn(tag, shell);
+          return { x: tb.x + tb.w / 2, y: top - 9 - tag.offsetHeight / 2, layer };
+        }
+        const b = offsetIn(el, shell);
         return { x: b.x + b.w / 2, y: b.y + b.h / 2, layer };
       });
       if (token) { tokenW = token.offsetWidth; tokenH = token.offsetHeight; }
@@ -283,8 +298,11 @@ export function LandingDepth() {
         if (tablet) {
           const cap = tour.querySelector<HTMLElement>(`.tour-cap[data-step="${i}"]`);
           const ct = cap ? cap.getBoundingClientRect().top - stage.getBoundingClientRect().top : tBottom;
-          const b = Math.max(tTop + 160, Math.min(tBottom, ct - 28));
-          fy = (tTop + b) / 2; fh = b - tTop;
+          // Pro pass r3: the security panel is short and narrow, so it sat small in a frame capped by the sample-data
+          // chip's line; it is narrow enough to clear the chip sideways, so its frame starts just under the header
+          const top = name === "security" ? 76 : tTop;
+          const b = Math.max(top + 160, Math.min(tBottom, ct - 28));
+          fy = (top + b) / 2; fh = b - top;
         }
         // tall, narrow panels (journal, coach) would fill only ~a quarter of the screen if framed whole:
         // push in closer and keep their top (where the trade sits) in frame; the last rows fall into the floor shadow
@@ -292,7 +310,7 @@ export function LandingDepth() {
         const k = clamp(Math.min(fw / r.w, (crop * fh) / r.h), 0.45, 1.6);
         const cyc = r.h * k > fh + 1 ? r.y + (fh - 8) / k / 2 : r.y + r.h / 2;
         // tablet: a panel shorter than its frame sits nearer its caption, so the two read as one group
-        if (tablet) { const h = Math.min(fh, r.h * k); fy = tTop + (fh - h) * 0.65 + h / 2; }
+        if (tablet) { const h = Math.min(fh, r.h * k); fy = fy - fh / 2 + (fh - h) * 0.65 + h / 2; }
         const s = k / m;
         const side = i % 2 ? 1 : -1;
         // compose panel + caption as one group: a narrow panel moves toward the caption
@@ -471,9 +489,15 @@ export function LandingDepth() {
         const tx = lerp(a.x, b.x, e), ty = lerp(a.y, b.y, e) - arc * 46, tz = lerp(za, zb, e) + arc * 150;
         // on screen for the whole move: it lifts off just after the hold, flies, then settles onto its
         // anchor and shrinks into it while the next chapter's highlight takes over
-        const fin = clamp((f - 0.06) / 0.08), land = clamp((f - 0.8) / 0.1);
-        const vis = (i === 0 ? clamp(e * 5) : fin) * (1 - land);
-        const sc = (0.92 + arc * 0.2) * (1 - land * 0.35);
+        // Pro pass r3: a half-transparent token over its own row read as doubled text, so it now lifts off
+        // and lands in a few frames (scale carries the move) instead of cross-fading over the anchor
+        // r3 film review: any cross-fade (even over 1% of the scroll, ~2 frames) doubled the row text, so opacity
+        // is a clean cut (fo/lo) while scale (fin/land) still eases: an opaque card lifts off its row and settles
+        // back onto the next anchor
+        const fin = clamp((f - 0.06) / 0.035), land = clamp((f - 0.84) / 0.045);
+        const fo = f >= 0.06 ? 1 : 0, lo = f >= 0.875 ? 1 : 0;
+        const vis = (i === 0 ? clamp(e * 5) : fo) * (1 - lo);
+        const sc = (0.92 + arc * 0.2) * (0.9 + 0.1 * fin) * (1 - land * 0.35);
         token.style.transform = `translate3d(${(tx - tokenW / 2).toFixed(1)}px,${(ty - tokenH / 2).toFixed(1)}px,${tz.toFixed(1)}px) scale(${sc.toFixed(3)})`;
         token.style.opacity = vis.toFixed(3);
         tokenVis = vis;
@@ -495,6 +519,7 @@ export function LandingDepth() {
     let trailIn = 0, trailOut = 0;
     let trailLayers: string[] = [];
     const TRAIL_MS = 380;
+    let trailShown = true;
     const drawTrail = (now: number) => {
       if (!trailCtx || !trailCv || !stage) return false;
       if (token && tokenVis > 0.06) {
@@ -505,9 +530,15 @@ export function LandingDepth() {
       }
       if (trailOut <= 0.001) trail.length = 0;
       while (trail.length && now - trail[0]!.t > TRAIL_MS) trail.shift();
-      trailCtx.setTransform(trailDpr, 0, 0, trailDpr, 0, 0);
+      trailCtx.setTransform(1, 0, 0, 1, 0, 0);
+      trailCtx.globalCompositeOperation = "source-over";
       trailCtx.clearRect(0, 0, trailCv.width, trailCv.height);
-      if (trail.length < 2) return trail.length > 0;
+      trailCtx.setTransform(trailDpr, 0, 0, trailDpr, 0, 0);
+      // r3: an empty trail canvas is also hidden, so no compositor ever keeps a stale texture of the last stroke
+      // (the deterministic recorder did: a frozen stroke over ch5 while the canvas read back empty)
+      const show = trail.length >= 2;
+      if (show !== trailShown) { trailShown = show; trailCv.style.visibility = show ? "visible" : "hidden"; }
+      if (!show) return trail.length > 0;
       trailCtx.lineCap = "round";
       // Pro pass r2: the trail is light in open air only. Segments over the panel the trade leaves or the one it
       // flies to (their screen boxes, padded) are not drawn, so it can never lie on their text (trail.mjs checks this).
@@ -586,7 +617,11 @@ export function LandingDepth() {
       const moving = trailing || Math.abs(tT - tS) > 0.0004 || Math.abs(hT - hS) > 0.0004 || Math.abs(approachT - approachS) > 0.0004 ||
         Math.abs(pxT - pxS) > 0.001 || Math.abs(pyT - pyS) > 0.001;
       if (moving) raf = requestAnimationFrame(tick);
-      else { last = 0; root.dataset.d3Idle = "1"; } // camera at rest (also read by the capture scripts)
+      else {
+        last = 0; root.dataset.d3Idle = "1"; // camera at rest (also read by the capture scripts)
+        // Pro pass r3: nothing may stay on the trail canvas at rest (a capture once showed a stale stroke there)
+        if (trailCtx && trailCv) { trailCtx.setTransform(1, 0, 0, 1, 0, 0); trailCtx.globalCompositeOperation = "source-over"; trailCtx.clearRect(0, 0, trailCv.width, trailCv.height); }
+      }
     };
     const kick = () => { if (!raf) { delete root.dataset.d3Idle; raf = requestAnimationFrame(tick); } };
     const onScroll = () => { readTargets(); kick(); };

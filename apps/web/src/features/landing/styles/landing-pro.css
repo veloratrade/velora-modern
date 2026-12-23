@@ -297,3 +297,12 @@ html:has(#bg3d)[dir="rtl"] .foot-tagline .arrow { display: inline-block; transfo
   /* keep the legal line clear of the floating back-to-top button */
   html:has(#bg3d) footer .foot-legal { padding-bottom: 72px; }
 }
+
+/* ---- Pro pass r3 */
+/* en hero: "Performance Consistency" was cut to "Performance C…"; the KPI label wraps to two balanced lines instead */
+html:has(#bg3d)[dir="ltr"] .db-hero .kpi .k-label { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.2; text-wrap: balance; }
+/* overview (step 0, scale down to 0.7): the dashboard's secondary text is ~7px on screen, so it gets more contrast
+   (muted grey → a lighter warm grey); sizes are unchanged so the layout and every chapter's framing stay the same */
+#tour .db-shell { --mut: #bdb6a4; }
+#tour .db-shell :is(.p-sub, .k-label, .k-label-note) { font-weight: 500; }
+html:has(#bg3d)[dir="ltr"] .db-hero .kpi:not(.gauge-card) .k-label { flex: 1 1 100%; text-align: start; }

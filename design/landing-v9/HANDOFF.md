@@ -1,4 +1,4 @@
-# Velora landing: 3D product tour, handoff (2026-12-22, after "pro pass" round 1, work in progress)
+# Velora landing: 3D product tour, handoff (2026-12-23, after "pro pass" round 3)
 
 This file is for a new agent who has no context. Read it first, then `design/landing-v8/README.md`
 (the detailed premium and story pass notes). `design/landing-v7/HANDOFF.md` describes an older direction
@@ -30,11 +30,14 @@ that was **rejected**. Do not go back to it.
 | `c02a239b` | premium pass (light, glass, camera, living data) |
 | `90ff902c` | story pass (one sample trade travels through 5 chapters, WebGL light, lite tier, nav "more" menu) |
 | `03edc84b` | story pass round 2 (longer token flight, closer journal and coach, additive trail, money bidi) |
-| `1feec9cc` | **pro pass round 1 (WIP)**: see below. Verified after the push: typecheck, `npm test` (99/99) and `next build --webpack` all pass. |
+| `1feec9cc` | pro pass round 1 (see below) |
+| `3739215` | pro pass round 2 (see below) |
+| round 3 | pro pass round 3 (see below); its sha is recorded in the next row by a follow-up docs commit |
 
-Local commits have different shas from the remote ones. `push_v9.py` (outside the repo, in the agent workspace)
-builds each remote commit through the GitHub git-data API from `git diff remote-base..HEAD`. The local tag
-`remote-base` marks the pushed state. Credentials are never stored in the repo.
+**Push method (from round 2 on):** plain fast-forward `git push origin design/landing-ui-3d` from the repo
+(authentication is supplied by the environment; never print or store a token). Never force-push, never merge, never
+open a PR without the owner's approval. Local and remote shas are now identical. `push_v9.py` and the
+`remote-base` tag mentioned in older notes no longer exist; ignore them.
 
 ## Architecture
 
@@ -66,7 +69,7 @@ builds each remote commit through the GitHub git-data API from `git diff remote-
   4. `landing-story.css` (thread, slab, lite tier, nav)
   5. **`landing-pro.css`** (new in this round; overrides only)
 
-## Pro pass round 1: what changed (this commit)
+## Pro pass round 1 (`1feec9cc`)
 
 1. **Growth close-up (debt 1): fixed, ~17% → 30% of the screen** at 1440×900 (measured by `shot4.mjs`). The monthly
    chart in the desktop tour is a 448px-tall chart (300px on tablet) with slender, quietly filled columns and a
@@ -100,8 +103,71 @@ builds each remote commit through the GitHub git-data API from `git diff remote-
      `hidden`).
    - The footer tagline is set in RTL in fa.
 
-Previews of round 1 (desktop fa, 1440×900) are in `design/landing-v9/previews/pro-r1-*.jpg`. They were taken
-*before* the step-0 scrim split and the star reduction, so re-shoot them.
+Previews of round 1 were replaced in round 3 by `design/landing-v9/previews/pro-r3-*.jpg` (see Previews below).
+
+## Pro pass round 2 (`3739215`)
+
+- ch0 overview frames KPIs and the whole equity curve (no mid-panel crop).
+- ch5 growth: a labelled 50–100 y-axis in the tour close-up only, so the trend reads; the average line matches it.
+- Tablet: the frame ends 28px above each chapter's own caption (ch5's CTA no longer overlaps), starts under the
+  sample-data chip; a short panel sits nearer its caption; landscape chart height follows vh.
+- Trail: segments over the departing/arriving panel are not drawn.
+- Header CTA compact; hero CTA pair same height; en lead-sub LTR. Pricing on one plane, aligned price rows.
+  Footer: 3 link columns on tablet, 2 on phone, RTL caret, legal clear of back-to-top.
+- Motion: legacy transitions unified to 240/480/800 ms on `--pro-ease`.
+
+## Pro pass round 3 (this round)
+
+1. **Token over its own row (doubled text): fixed and verified in the film.** The token used to cross-fade over
+   its anchor row at lift-off and landing, so for a few frames the row's text and the half-transparent token's text
+   overlapped. Opacity now switches in ~1% of a chapter's scroll (about one frame) while scale still eases
+   (`fo`/`lo` vs `fin`/`land` in `applyTour`), so an opaque card lifts off its row and settles onto the next.
+   One faint in-between frame can remain at landing when the scroll is fast (seen once in the film, ch5), and it
+   no longer lies over identical text.
+2. **ch5 landing point: fixed.** The growth anchor was measured while this month's bar was collapsed (replay start),
+   so the token landed on the chart baseline and the "+$235 / this month" tag popped up elsewhere. The anchor is now
+   the tag, measured with the bar at its final height (`measure()`, growth branch).
+3. **ch5 "thin polyline": settled (recorder artifact of a stale trail-canvas texture) and guarded.**
+   Proof: same build and same virtual-time scroll plan, two runs. The run that screenshotted every frame from the
+   start (`rec11`) shows the stroke frozen over ch5 while `getImageData` on `.tour-trail` reads back **0** non-empty
+   pixels at every sampled hold frame; a run that only began screenshotting at the ch4 hold (`probe9`) shows no
+   stroke. The canvas content was empty; the compositor kept an old texture. Guard (harmless in production): the
+   trail canvas is cleared and set `visibility:hidden` whenever it has nothing to draw, and cleared again when the
+   rAF loop goes idle. The fresh film (`rec13`, every frame) shows no stroke.
+4. **en hero "Performance C…": fixed.** In LTR the hero KPI label wraps to two balanced lines, start-aligned
+   (`landing-pro.css`, r3 block). fa unchanged.
+5. **Overview legibility at scale 0.7:** the tour dashboard's secondary text (`--mut`, `.p-sub`, `.k-label`,
+   `.k-label-note`) is lighter and weight 500. Sizes unchanged, so no chapter's framing moved. It helps contrast,
+   not size; small text in the establishing shot is still small (see debts).
+6. **Tablet 1024 security close-up:** the frame starts at 76px (under the header) for this chapter only, because
+   the panel is narrow enough to clear the sample-data chip sideways. Panel ~16% larger (fill 0.15 → 0.21).
+   Checked at 1024×768 and 820×1180 (at 820 the panel is width-bound and starts at 152px, clear of the chip).
+7. **Light trail:** kept (not removed), but it is still drawn in **0 frames** in real-time capture
+   (`trail.mjs`, N=36, STEP=3: 204 frames; first run 0 with trail drawn, final-build re-run 1 frame drawn (max alpha
+   41/255), 0 frames on text). It costs a canvas and code for nothing
+   visible on SwiftShader. **Owner question below.**
+
+### Verified in round 3
+
+- `npm run typecheck`: pass. `apps/web` unit tests: 93/93 pass. `next build --webpack`: pass.
+- Film: `previews/preview-v11/scroll-tour.mp4` (1280×800, 30 fps, 1004 frames, 2.5 MB, from `rec5.mjs` on the final
+  build; reviewed frame by frame with contact sheets; no doubled token text, no frozen stroke, ch5 token lands on
+  the tag). A second recording of the same build was pixel-identical (deterministic).
+- Stills (`shot4.mjs`, all overlap checks false): desktop fa 1440×900 (fill ch1 0.31, ch2 0.37, ch3 0.27, ch4 0.41,
+  ch5 0.30), en 1440×900 (hero KPI wraps; ch5 0.30), tablet 1024×768 (ch1 0.35, ch3 0.38, ch4 0.21, ch5 0.29),
+  tablet 820×1180 (ch2 0.45, ch4 0.47, ch5 0.30), phone 390×844, reduced motion (static card list), lite tier.
+- `trail.mjs` ran to completion (numbers above).
+
+### Owner questions
+
+- **Light trail: keep or drop?** It is drawn in effectively no frames (0–1 of 204) after the round 2 "open air only" rule (the
+  token is over a panel almost all the way). Options: drop it (simpler, nothing visible changes), or keep it and
+  allow it over the dark gap between panels only with a stronger stroke. My recommendation: drop it.
+- **Token motion style:** the opaque "lift-off / settle" now pops in and out in about a frame (scale eases). If the
+  owner prefers a softer entrance, the alternative is hiding the anchor row's text during the overlap instead of
+  fading the token.
+- ch5 data reads as similar heights (labelled 50–100 axis already helps). A different sample series is a copy/data
+  change, so it needs the owner's yes.
 
 ## Scores (harsh, fa desktop film)
 
@@ -110,27 +176,33 @@ Previews of round 1 (desktop fa, 1440×900) are in `design/landing-v9/previews/p
 | premium pass | 7 |
 | story round 1 | ~8 |
 | story round 2 (`03edc84b`) | ~8.5 (en and tablet ~8.3) |
-| **pro round 1 (this commit)** | **~8.7** (stills only; not re-recorded, and en/tablet/phone not re-checked) |
+| pro round 1 (`1feec9cc`) | ~8.7 (stills only) |
+| pro round 2 (`3739215`) | ~8.8 (film had the doubled token text and the frozen ch5 stroke) |
+| **pro round 3** | **~8.9 fa desktop film; en ~8.9, tablet ~8.6, phone ~8.7, reduced/lite ~8.5** |
 
-## Open debts / what I'd do next (rounds 2 and 3)
+Round 3 reasons, one line each:
+- Restraint and typography are at the bar: one glass edge, hairline focus, strict scale, Estedad/Geist clean.
+- The story reads in the film: one trade, five chapters, each landing on a real product row, with no doubled text.
+- Not 9: the token's entrance/exit is a hard pop rather than a designed transition; the establishing shot's
+  secondary text is still ~7px; ch5's bars look alike; the trail is dead weight.
+- Tablet: security and growth close-ups are still small next to the docked caption (fill 0.21–0.29).
+- Reduced/lite are correct and calm but plain (static card list, no depth).
 
-- **Re-verify on every viewport.** Re-shoot en, tablet 1024 and 820, phone 390, reduced and lite. The taller
-  growth chart and the new overview pose were only checked at 1440×900 fa. Check that tablet ch5 still fits above the
-  docked caption.
-- Overview (ch0): the equity chart is cropped mid-panel. Consider s≈0.9, or a slightly lower crop so the curve start
-  shows.
-- Growth (ch5): the data makes the columns read as similar heights. Keep the data, but consider a tighter y-baseline
-  in the tour only if the owner agrees.
-- **Run the trail probe to completion.** Also do a frame-by-frame review of a fresh `rec5.mjs` recording (30 fps,
-  ≤8 MB, to `preview-v11/scroll-tour.mp4`). **This recording was not made in this round.**
-- Header: consider a lighter CTA (smaller gold, or a ghost button until the user scrolls) and check the gap between the
-  logo and the nav in en.
-- Pricing: the cards' staggered heights (fan depth) and the "Contact" text in the enterprise card. Compare, FAQ and
-  roadmap are consistent but could take the same hairline/radius tokens.
-- Footer: the emoji in "Made for traders worldwide 🌎" (catalog copy, so leave it unless the owner agrees). Check the
-  new RTL footer layout at tablet and phone widths.
-- AI chat chips: emoji show as tofu on headless Linux (a font issue only).
-- Motion: unify the remaining legacy durations to 240/480/800 ms with `--pro-ease` / `--pro-ease-io`.
+## Open debts / what I'd do next
+
+- At each lift-off the opaque token sits on its row for ~0.4 s before it rises, covering part of the row's label
+  (clearest at ch4: "…256-GCM" peeks out). Not doubled text, but a designed hand-off should fix it too.
+- Token transition: design a proper hand-off (e.g. the anchor row's text dims while the opaque token covers it, or a
+  short clip-path reveal) instead of the 1-frame opacity switch. One faint landing frame can remain on fast scroll.
+- Trail: decide keep/drop with the owner (see questions). If kept, it needs a visible design, not just code.
+- Overview (ch0): secondary dashboard text is ~7px at scale 0.7 even with the new contrast. A larger minimum scale
+  means cropping more of the slab; try s≥0.8 with the crop under the KPI row.
+- Growth (ch5): bars read as similar heights (data); needs an owner decision.
+- Tablet: security (0.21) and growth (0.29) close-ups are small; the docked caption takes ~40% of the height.
+  Consider a shorter docked caption (body 2 lines + "more") on tablet only.
+- The tablet security frame uses a fixed 76px top; it assumes the panel clears the sample-data chip sideways (true at
+  1024 and 820). Make it measure the chip if more tablet widths matter.
+- AI chat chips: emoji show as tofu on headless Linux (font issue only). The footer emoji "🌎" is catalog copy.
 
 ## Untested
 
@@ -138,7 +210,10 @@ Previews of round 1 (desktop fa, 1440×900) are in `design/landing-v9/previews/p
 - Low-end Android: whether the lite tier triggers and holds 30 fps.
 - No Lighthouse or INP pass.
 - The `parity/` legacy-parity specs (they need the full stack).
-- Every capture uses **SwiftShader** software WebGL, so colour and grain on a real GPU may differ.
+- Every capture uses **SwiftShader** software WebGL, so colour and grain on a real GPU may differ. The recorder's
+  stale-texture artifact (round 3, item 3) is guarded in code but was only reproduced under SwiftShader with
+  begin-frame control.
+- Real-GPU, real-time frame pacing of the token pop (only virtual-clock and SwiftShader real-time were seen).
 
 ## How to run, build and test
 
@@ -164,4 +239,14 @@ cd apps/web && npx tsx --test $(find . -name "*.test.ts" -not -path "*/node_modu
 | `shot4.mjs <outdir> <mode> [base]` | Stills plus layout checks. Modes: `desk`, `hero`, `en`, `tablet` (1024), `tabletp` (820), `phone`, `reduced`, `lite`. `ONLY=regex` filters the shots. It prints focus/caption/rail overlap and `fill` (share of the screen) per chapter. |
 | `rec5.mjs <outdir> [base] [w] [h]` | Deterministic recording: virtual clock plus Chromium begin-frame control, one JPEG per 1/30 s, including the hero snap. Encode with `ffmpeg -framerate 30 -i <outdir>/f%04d.jpg -c:v libx264 -pix_fmt yuv420p -crf 26 -movflags +faststart scroll-tour.mp4` and keep it ≤ 8 MB. |
 | `sec.mjs <outdir> [prefix] [base] [w] [h]` | Stills of the sections below the tour (features, ai, how, security, pricing, compare, faq, roadmap, cta, footer). Filter with `IDS=a,b`. |
-| `trail.mjs [base]` | Probe for light-trail pixels over the focused panel's text during each chapter move. It is slow on SwiftShader. |
+| `trail.mjs [base]` | Probe for light-trail pixels over the focused panel's text during each chapter move. `N` (frames per move, default 36) and `STEP` (pixel stride, default 2); `N=36 STEP=3` takes about 6 minutes on SwiftShader. Also reports how many frames had any trail drawn (control). |
+
+## Previews (round 3)
+
+`design/landing-v9/previews/`:
+- `preview-v11/scroll-tour.mp4`: fa desktop film, 1280×800, 30 fps (hero snap, approach, five chapters, into AI).
+- `pro-r3-desk-ch0-overview.jpg`, `pro-r3-desk-ch3-coach.jpg`, `pro-r3-desk-ch5-growth.jpg`: fa 1440×900.
+- `pro-r3-en-hero.jpg`: en hero with the wrapped KPI label.
+- `pro-r3-t1024-ch4-security.jpg`, `pro-r3-t820-ch5-growth.jpg`: tablet.
+- `pro-r3-phone.jpg`: phone 390×844 (hero, tour, captions side by side).
+- `pro-r3-reduced.jpg`: reduced motion (flat tour + static caption cards).

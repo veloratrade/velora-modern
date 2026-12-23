@@ -71,7 +71,7 @@ const plans = {
   lite: [['lite-ch2-analyze', at(2)], ['lite-ch4-security', at(4)]],
   en: [['en-hero', 0], ['en-ch0-overview', at(0.05)], ['en-ch1-record', at(1)], ['en-ch4-security', at(4)], ['en-ch5-growth', info.top + info.len * 0.985]],
   tablet: [['tablet-1024-hero', 0], ['tablet-1024-ch1', at(1)], ['tablet-1024-ch3', at(3)], ['tablet-1024-ch4', at(4)], ['tablet-1024-ch5', info.top + info.len * 0.985]],
-  tabletp: [['tablet-820-ch0', at(0.05)], ['tablet-820-ch2', at(2)], ['tablet-820-ch5', info.top + info.len * 0.985]],
+  tabletp: [['tablet-820-ch0', at(0.05)], ['tablet-820-ch2', at(2)], ['tablet-820-ch4', at(4)], ['tablet-820-ch5', info.top + info.len * 0.985]],
   phone: [['phone-hero', 0], ['phone-tour', info.top - 40], ['phone-tour-2', info.top + 700], ['phone-captions', info.top + info.len + 300]],
   reduced: [['reduced-hero', 0], ['reduced-tour', info.top - 40], ['reduced-captions', info.top + info.len + 300]],
 }[mode];
