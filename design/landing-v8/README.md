@@ -245,7 +245,7 @@ en), section order, real product components and the sample-data labels are uncha
   close-up (honest, labelled); tablet frames end above each chapter's own caption; the trail skips segments over
   the departing/arriving panels; compact header CTA; pricing on one plane; footer columns per breakpoint; legacy
   transitions unified to 240/480/800 ms on `--pro-ease`.
-- **Round 3 (this round)**: the trade token no longer cross-fades over its own row (that read as doubled text):
+- **Round 3 (`eebef1b`)**: the trade token no longer cross-fades over its own row (that read as doubled text):
   opacity switches in about a frame while scale carries the lift-off and landing; the ch5 token lands on the
   "this month" tag at the top of the bar instead of the chart baseline; an empty light-trail canvas is cleared and
   hidden at rest (fixes a frozen stroke the deterministic recorder showed over ch5); en hero KPI "Performance

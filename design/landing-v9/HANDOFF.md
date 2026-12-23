@@ -32,7 +32,7 @@ that was **rejected**. Do not go back to it.
 | `03edc84b` | story pass round 2 (longer token flight, closer journal and coach, additive trail, money bidi) |
 | `1feec9cc` | pro pass round 1 (see below) |
 | `3739215` | pro pass round 2 (see below) |
-| round 3 | pro pass round 3 (see below); its sha is recorded in the next row by a follow-up docs commit |
+| `eebef1b` | pro pass round 3 (see below). Verified before push: typecheck, web unit tests 93/93, `next build --webpack`. |
 
 **Push method (from round 2 on):** plain fast-forward `git push origin design/landing-ui-3d` from the repo
 (authentication is supplied by the environment; never print or store a token). Never force-push, never merge, never
@@ -116,7 +116,7 @@ Previews of round 1 were replaced in round 3 by `design/landing-v9/previews/pro-
   Footer: 3 link columns on tablet, 2 on phone, RTL caret, legal clear of back-to-top.
 - Motion: legacy transitions unified to 240/480/800 ms on `--pro-ease`.
 
-## Pro pass round 3 (this round)
+## Pro pass round 3 (`eebef1b`)
 
 1. **Token over its own row (doubled text): fixed and verified in the film.** The token used to cross-fade over
    its anchor row at lift-off and landing, so for a few frames the row's text and the half-transparent token's text
@@ -178,7 +178,7 @@ Previews of round 1 were replaced in round 3 by `design/landing-v9/previews/pro-
 | story round 2 (`03edc84b`) | ~8.5 (en and tablet ~8.3) |
 | pro round 1 (`1feec9cc`) | ~8.7 (stills only) |
 | pro round 2 (`3739215`) | ~8.8 (film had the doubled token text and the frozen ch5 stroke) |
-| **pro round 3** | **~8.9 fa desktop film; en ~8.9, tablet ~8.6, phone ~8.7, reduced/lite ~8.5** |
+| **pro round 3 (`eebef1b`)** | **~8.9 fa desktop film; en ~8.9, tablet ~8.6, phone ~8.7, reduced/lite ~8.5** |
 
 Round 3 reasons, one line each:
 - Restraint and typography are at the bar: one glass edge, hairline focus, strict scale, Estedad/Geist clean.
