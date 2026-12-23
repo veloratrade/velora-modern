@@ -215,6 +215,35 @@ Round 3 reasons, one line each:
   begin-frame control.
 - Real-GPU, real-time frame pacing of the token pop (only virtual-clock and SwiftShader real-time were seen).
 
+## Scroll-scrubbed sample week (branch `design/landing-copy-pass`, 2026-12-23)
+
+The tour now tells one sample week and is **scrubbed by scroll** (no timers, no CSS keyframes, exactly reversible):
+
+| step | camera frames | what the scroll drives |
+|---|---|---|
+| 01 Monday | close-up on the top of the journal | the XAUUSD row drops into its slot (the row *is* the token: one copy, opaque, no cross-fade), the «همگام شد» badge, then the «خروج زود» tag |
+| 02 Friday | journal + average-exit gauge (stacked) | Tue–Fri rows add in; this week's gauge fills to **0.8R** against a fixed dashed **1.5R** target; counter in tabular Geist |
+| 03 Coach | coach panel + journal | Wed/Thu/Fri (the three early exits) highlight, Mon/Tue step back, the coach card opens over them |
+| 04 Security | settings card | rows come in, the trade's fields scramble to ciphertext (deterministic per scroll position), the lock closes |
+| 05 Next week | gauge + monthly chart | next week's gauge (ghosted until now) fills to **1.3R** beside this week's 0.8R; this month's bar cap + tag |
+
+- Code: `LandingDepth.tsx` `scrub(u)` (u = 0..5, `MOVE` = share of each chapter spent on the camera move, `SPAN` = 0.97),
+  `FOCUS` (layers per step), `FRAME` (Monday's tighter frame). CSS: `styles/landing-scrub.css` (loaded last).
+  Captions and the day rail (moved to the top, under the header) are scrubbed too; a day click smooth-scrolls to that
+  chapter's finished state. Pinned length: `.tour { height: 500vh }` = 4 viewport heights of scroll. No wheel/touch
+  handling, no snapping.
+- Data: the journal is now a week (Mon–Fri, four winners, every winner closed before target; Wed–Fri are the three
+  in a row the coach names). Friday's row changed from `-$140 overtrade` to `+$96 early exit` so the copy
+  ("four of five were winners", "last three trades") is true. New keys `landing.week.*` (fa + en).
+- Removed: the travelling `.tour-trade` token, the coach's single-trade `thread-ref`, the equity curve's
+  "latest trade +$235" tag (it contradicted the week), the per-chapter `play()` replays.
+- Light trail: untouched in spirit (owner undecided). The code stays; it now follows the Monday row's flight and,
+  because that flight is inside the journal panel's box, it still draws effectively nothing.
+- Lite tier: same scrub, no camera arc/orbit/pointer parallax, no push-in. Reduced motion / phone: finished week, static.
+- Tools: `tools/shot5.mjs` (stills at tour progress u, `REV=1` reverse pass), `tools/rec6.mjs` (film: each chapter
+  scrolled at reading pace, then a reverse pass back to Friday and forward again), `tools/recphone.mjs` (phone film).
+- Previews: `previews/preview-v12/`.
+
 ## How to run, build and test
 
 ```sh
@@ -250,3 +279,13 @@ cd apps/web && npx tsx --test $(find . -name "*.test.ts" -not -path "*/node_modu
 - `pro-r3-t1024-ch4-security.jpg`, `pro-r3-t820-ch5-growth.jpg`: tablet.
 - `pro-r3-phone.jpg`: phone 390×844 (hero, tour, captions side by side).
 - `pro-r3-reduced.jpg`: reduced motion (flat tour + static caption cards).
+
+## Previews (scroll-scrubbed week)
+
+`design/landing-v9/previews/preview-v12/`:
+- `scroll-story.mp4`: fa desktop, 1280×800, 30 fps, 1451 frames (~48 s): five chapters scrolled at reading pace,
+  then a reverse scrub back to Friday and forward again (rec6.mjs).
+- `scroll-story-phone.mp4`: phone 390×844 (stacked, static tour; recphone.mjs).
+- `scrub-fa-1-monday.jpg` … `scrub-fa-5-next-week.jpg`: fa 1440×900 per step; `scrub-fa-2-friday-reverse.jpg`: the
+  same step reached by scrolling back (shot5 `REV=1`: mean pixel diff vs forward 0.4–1.6/255).
+- `scrub-en-2-friday.jpg`, `scrub-t1024-3-coach.jpg`, `scrub-phone-2-friday.jpg`, `scrub-reduced-motion.jpg`.

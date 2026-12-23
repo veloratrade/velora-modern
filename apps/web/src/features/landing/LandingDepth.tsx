@@ -161,7 +161,7 @@ export function LandingDepth() {
 ...(insight ? [insight] : []), ...secItems, ...(shackle ? [shackle] : []),
       ...(monthCap ? [monthCap] : []), ...(monthTag ? [monthTag] : []), ...caps,
     ];
-    let rowFlyY = 0; // how far above its slot the Monday row starts (panel px)
+    let rowFlyY = 0; // how far below its slot the Monday row starts (panel px)
     const trailCv = stage?.querySelector<HTMLCanvasElement>(".tour-trail") ?? null;
     const trailCtx = trailCv?.getContext("2d") ?? null;
     const glCv = stage?.querySelector<HTMLCanvasElement>(".tour-gl") ?? null;
@@ -235,7 +235,10 @@ export function LandingDepth() {
         capEdge = rtl ? SW - SW * 0.04 - capW : SW * 0.04 + capW;
       }
       stage.dataset.frame = [fx - fw / 2, fy - fh / 2, fw, fh].map((v) => v.toFixed(0)).join(",");
-      if (row1) rowFlyY = row1.offsetTop + row1.offsetHeight + 36;
+      // the Monday row rises from three slots below its own (empty slots: Tue–Thu are not in yet), so in flight it
+      // only ever passes over empty panel, never over another row's or the header's text
+      const row4 = rows[3];
+      if (row1) rowFlyY = row4 ? row4.offsetTop - row1.offsetTop : row1.offsetHeight * 3;
       if (trailCv) {
         trailDpr = Math.min(1.5, window.devicePixelRatio || 1);
         trailCv.width = Math.round(SW * trailDpr); trailCv.height = Math.round(SH * trailDpr);
@@ -347,7 +350,8 @@ export function LandingDepth() {
     let lastCipher = "";
     const scrub = (u: number) => {
       const c1 = chapter(u, 1), c2 = chapter(u, 2), c3 = chapter(u, 3), c4 = chapter(u, 4), c5 = chapter(u, 5);
-      // 01 Monday: the XAUUSD row drops into the journal from above (it is the token: one copy, no cross-fade),
+      // 01 Monday: the XAUUSD row rises into its slot, toward the viewer then down onto the panel (it is the token:
+      // one opaque copy, no cross-fade),
       // then the sync badge and the «خروج زود» tag
       const fly = ease(beat(c1, 0, 0.55));
       const pat = out3(beat(c3, 0, 0.4)); // 03: the three same-pattern rows light up, the others step back
@@ -356,7 +360,7 @@ export function LandingDepth() {
         const dim = pattern ? 1 : 1 - 0.55 * pat;
         if (j === 0) {
           const o = beat(c1, 0, 0.14);
-          tf(r, `translate3d(0,${(-(1 - fly) * rowFlyY).toFixed(1)}px,${((1 - fly) * 90).toFixed(1)}px) scale(${(1 + (1 - fly) * 0.05).toFixed(4)})`, o * dim);
+          tf(r, `translate3d(0,${((1 - fly) * rowFlyY).toFixed(1)}px,${((1 - fly) * 90).toFixed(1)}px) scale(${(1 + (1 - fly) * 0.05).toFixed(4)})`, o * dim);
           r.style.setProperty("--hl", ((beat(c1, 0.5, 0.7)) * (1 - beat(c2, 0, 0.25))).toFixed(3));
         } else {
           // 02 Tuesday to Friday add in, one after another

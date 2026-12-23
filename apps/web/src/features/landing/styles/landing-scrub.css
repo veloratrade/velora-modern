@@ -82,3 +82,10 @@ html.d3:not(.d3-phone) .tour .cons-bars .cb .cb-add { height: 7%; min-height: 6p
 html.d3:not(.d3-phone) .tour .cb-add .cb-tag { opacity: 1; }
 /* the vault's lock: no blinking, no timed lock animation (the scroll closes it) */
 html.d3:not(.d3-phone) .tour .thread-vault:not(.tv-done) .tv-state-run { opacity: 1; }
+
+/* static tour (reduced motion, no JS) on wide screens: the equity panel fills its cell beside the taller
+   coach / journal / gauge column instead of leaving an empty card under the curve */
+@media (min-width: 761px) {
+  html:not(.d3) .tour .db-panel[data-chart] { display: flex; flex-direction: column; }
+  html:not(.d3) .tour .db-panel[data-chart] .eq-chart { flex: 1; height: auto; min-height: 220px; }
+}
