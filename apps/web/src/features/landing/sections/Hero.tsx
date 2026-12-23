@@ -243,7 +243,7 @@ export function Hero({ l }: { l: LandingI18n }) {
                             <span className="tl-tag">
                               {"FVG"}
                             </span>
-                            <span className="tl-tag">{t("common.patience.a0ecfb88")}</span>
+                            <span className="tl-tag">{t("landing.story.tag.early")}</span>
                           </div>
                           <span className="tl-pnl up" data-format="currency">{f("currency", "235", {"maximumFractionDigits":0,"signDisplay":"always"}, "USD")}</span>
                         </div>

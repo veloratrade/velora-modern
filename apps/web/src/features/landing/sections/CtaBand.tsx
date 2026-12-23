@@ -17,10 +17,9 @@ export function CtaBand({ l }: { l: LandingI18n }) {
               <span>{t("common.ready.to.become.a.f5e10e44")}</span>
               {" "}
               <span className="gold">{t("common.better.trader.667f510f")}</span>
-              {"?"}
             </h2>
             {" "}
-            <p>{t("common.join.thousands.of.traders.improving.their.performance.b82d28a4")}</p>
+            <p>{t("landing.cta.body")}</p>
             {" "}
             <div className="hero-ctas hero-ctas-center">
               {" "}

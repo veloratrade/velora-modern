@@ -42,7 +42,7 @@ export function SiteHeader({ l }: { l: LandingI18n }) {
             {" "}
             <a href="#dashboard">{t("common.dashboard.2aea7aaf")}</a>
             {" "}
-            <a href="#ai">{t("common.ai.834c1d93")}</a>
+            <a href="#ai">{t("landing.nav.coach")}</a>
             {" "}
             <a href="#screenshots">{t("common.product.55407bd1")}</a>
             {" "}

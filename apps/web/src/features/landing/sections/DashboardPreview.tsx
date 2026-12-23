@@ -133,8 +133,6 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
                   <b>{t("common.professional.ff595889")}</b>
                   <br />
                   <span>{t("common.29.mo.28176e72")}</span>
-                  <br />
-                  <span>{t("common.upgrade.at.v1.0.53e402b9")}</span>
                 </div>
                 {" "}
               </aside>
@@ -376,7 +374,7 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
                             <span className="tl-tag">
                               {"FVG"}
                             </span>
-                            <span className="tl-tag">{t("common.patience.a0ecfb88")}</span>
+                            <span className="tl-tag">{t("landing.story.tag.early")}</span>
                           </div>
                           <span className="tl-pnl up" data-format="currency">{f("currency", "235", {"maximumFractionDigits":0,"signDisplay":"always"}, "USD")}</span>
                         </div>
@@ -454,57 +452,57 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
                       {" "}
                       <div className="cb" data-score="62">
                         <i data-h="62" />
-                        <span>{t("common.jan.69521087")}</span>
+                        <span>{t("landing.chart.m01")}</span>
                       </div>
                       {" "}
                       <div className="cb" data-score="70">
                         <i data-h="70" />
-                        <span>{t("common.and.8a0773bd")}</span>
+                        <span>{t("landing.chart.m02")}</span>
                       </div>
                       {" "}
                       <div className="cb" data-score="66">
                         <i data-h="66" />
-                        <span>{t("common.mar.a533e228")}</span>
+                        <span>{t("landing.chart.m03")}</span>
                       </div>
                       {" "}
                       <div className="cb" data-score="74">
                         <i data-h="74" />
-                        <span>{t("common.apr.3ef35c2f")}</span>
+                        <span>{t("landing.chart.m04")}</span>
                       </div>
                       {" "}
                       <div className="cb" data-score="78">
                         <i data-h="78" />
-                        <span>{t("common.may.6707a986")}</span>
+                        <span>{t("landing.chart.m05")}</span>
                       </div>
                       {" "}
                       <div className="cb" data-score="71">
                         <i data-h="71" />
-                        <span>{t("common.jun.8b1282ff")}</span>
+                        <span>{t("landing.chart.m06")}</span>
                       </div>
                       {" "}
                       <div className="cb" data-score="80">
                         <i data-h="80" />
-                        <span>{t("common.jul.e299bc1e")}</span>
+                        <span>{t("landing.chart.m07")}</span>
                       </div>
                       {" "}
                       <div className="cb" data-score="84">
                         <i data-h="84" />
-                        <span>{t("common.aug.6aaa9b54")}</span>
+                        <span>{t("landing.chart.m08")}</span>
                       </div>
                       {" "}
                       <div className="cb" data-score="79">
                         <i data-h="79" />
-                        <span>{t("common.sep.5686f02b")}</span>
+                        <span>{t("landing.chart.m09")}</span>
                       </div>
                       {" "}
                       <div className="cb" data-score="86">
                         <i data-h="86" />
-                        <span>{t("common.oct.9a62ad1b")}</span>
+                        <span>{t("landing.chart.m10")}</span>
                       </div>
                       {" "}
                       <div className="cb" data-score="88">
                         <i data-h="88" />
-                        <span>{t("common.bahman.4f6f50e7")}</span>
+                        <span>{t("landing.chart.m11")}</span>
                       </div>
                       {" "}
                       <div className="cb hot" data-score="86">
@@ -515,23 +513,15 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
                           </em>
                         </b>
                         <i data-h="86" />
-                        <span>{t("common.esfand.7c1bdb0e")}</span>
+                        <span>{t("landing.chart.m12")}</span>
                       </div>
                       {" "}
                     </div>
                     <div className="cons-quarters" aria-hidden="true">
-                      <span>
-                        {d("Q1")}
-                      </span>
-                      <span>
-                        {d("Q2")}
-                      </span>
-                      <span>
-                        {d("Q3")}
-                      </span>
-                      <span>
-                        {d("Q4")}
-                      </span>
+                      <span>{t("landing.chart.q1")}</span>
+                      <span>{t("landing.chart.q2")}</span>
+                      <span>{t("landing.chart.q3")}</span>
+                      <span>{t("landing.chart.q4")}</span>
                     </div>
                     {" "}
                   </div>

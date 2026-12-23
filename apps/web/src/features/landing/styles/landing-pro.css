@@ -306,3 +306,8 @@ html:has(#bg3d)[dir="ltr"] .db-hero .kpi .k-label { white-space: normal; overflo
 #tour .db-shell { --mut: #bdb6a4; }
 #tour .db-shell :is(.p-sub, .k-label, .k-label-note) { font-weight: 500; }
 html:has(#bg3d)[dir="ltr"] .db-hero .kpi:not(.gauge-card) .k-label { flex: 1 1 100%; text-align: start; }
+
+/* copy pass (2026-12-23): honest compare cells ("Coming soon" / "Limited") stay readable */
+.cmp .cmp-soon{color:#a89c7c;font-size:12.5px;font-weight:600}
+/* copy pass: Persian season labels under the monthly chart use the Persian face */
+html[data-locale="fa"] .cons-quarters,html[data-locale="fa"].d3:not(.d3-phone) .tour .cons-quarters,html[data-locale="fa"].d3:not(.d3-phone) .tour .db-panel.wide .cons-quarters{font-family:"Estedad",sans-serif;letter-spacing:0}

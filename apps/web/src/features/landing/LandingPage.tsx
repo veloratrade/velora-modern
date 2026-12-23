@@ -21,6 +21,7 @@ import { Compare } from "./sections/Compare";
 import { Faq } from "./sections/Faq";
 import { Roadmap } from "./sections/Roadmap";
 import { CtaBand } from "./sections/CtaBand";
+import { FounderNote } from "./sections/FounderNote";
 import { SiteFooter } from "./sections/SiteFooter";
 
 /**
@@ -55,6 +56,7 @@ export function LandingPage({ locale: _locale, l }: { locale: Locale; l: Landing
       <Compare l={l} />
       <Faq l={l} />
       <Roadmap l={l} />
+      <FounderNote l={l} />
       <CtaBand l={l} />
       <SiteFooter l={l} />
       {/* Client behavior islands (no visual output except modals/overlays) */}

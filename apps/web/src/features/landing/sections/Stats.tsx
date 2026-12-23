@@ -26,10 +26,10 @@ export function Stats({ l }: { l: LandingI18n }) {
           </div>
           {" "}
           <div className="stat">
-            <b data-count="100" data-unit="millisecond">
+            <b data-count="3">
               {d("0")}
             </b>
-            <span>{t("common.interactive.analytics.render.703567c3")}</span>
+            <span>{t("landing.stats.fields")}</span>
           </div>
           {" "}
           <div className="stat">

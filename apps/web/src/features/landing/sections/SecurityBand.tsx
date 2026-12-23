@@ -30,8 +30,8 @@ export function SecurityItems({ l, compact = false }: { l: LandingI18n; compact?
         <circle cx="12" cy="15" fill="#e9c45c" r="1.8" />
       </svg>
       <div>
-        <b>{t("common.aes.256.gcm.field.level.encryption.cd06962b")}</b>
-        <span>{t("common.your.broker.data.is.never.stored.in.7a219817")}</span>
+        <b>{t("landing.security.aes.title")}</b>
+        <span>{t("landing.security.aes.body")}</span>
       </div>
     </div>,
     <div className={cls} key="hmac">
@@ -40,8 +40,8 @@ export function SecurityItems({ l, compact = false }: { l: LandingI18n; compact?
         <path d="M9 12l2 2 4-4" stroke="#e9c45c" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" />
       </svg>
       <div>
-        <b>{t("common.hmac.webhook.verification.09e6b383")}</b>
-        <span>{t("common.all.incoming.events.carry.a.cryptographic.signature.c3e700ec")}</span>
+        <b>{t("landing.security.readonly.title")}</b>
+        <span>{t("landing.security.readonly.body")}</span>
       </div>
     </div>,
     <div className={cls} key="jwt">
@@ -50,8 +50,8 @@ export function SecurityItems({ l, compact = false }: { l: LandingI18n; compact?
         <path d="M4 6h6M14 18h6" stroke="#e9c45c" strokeLinecap="round" strokeWidth="1.7" />
       </svg>
       <div>
-        <b>{t("common.dual.jwt.rbac.40bb0860")}</b>
-        <span>{t("common.role.based.access.control.with.secure.revocable.bd23fa5e")}</span>
+        <b>{t("landing.security.revoke.title")}</b>
+        <span>{t("landing.security.revoke.body")}</span>
       </div>
     </div>,
     <div className={cls} key="decimal">
@@ -60,8 +60,8 @@ export function SecurityItems({ l, compact = false }: { l: LandingI18n; compact?
         <path d="M12 7v5l3.5 3.5" stroke="#e9c45c" strokeLinecap="round" strokeWidth="1.7" />
       </svg>
       <div>
-        <b>{t("common.precision.financial.calculations.00ed3ed5")}</b>
-        <span>{t("common.decimal.atomic.transactions.zero.rounding.errors.8a16be5a")}</span>
+        <b>{t("landing.security.money.title")}</b>
+        <span>{t("landing.security.money.body")}</span>
       </div>
     </div>,
   ];

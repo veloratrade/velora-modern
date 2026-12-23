@@ -86,7 +86,7 @@ export function SiteFooter({ l }: { l: LandingI18n }) {
             {" "}
             <a href={href("/trades/")}>{t("common.trading.journal.320c31a9")}</a>
             {" "}
-            <a href={href("/intelligence/")}>{t("common.ai.analysis.712f67b8")}</a>
+            <a href={href("/intelligence/")}>{t("landing.footer.insights")}</a>
             {" "}
             <a href={href("/performance/")}>{t("common.performance.analytics.874c58d7")}</a>
             {" "}
@@ -168,7 +168,7 @@ export function SiteFooter({ l }: { l: LandingI18n }) {
               <circle cx="12" cy="12" r="8" />
               <path d="M4 12h16M12 4c2.1 2.2 3.1 4.9 3.1 8S14.1 17.8 12 20m0-16c-2.1 2.2-3.1 4.9-3.1 8s1 5.8 3.1 8" />
             </svg>
-            <span>{t("common.made.for.traders.worldwide.03afbf62")}</span>
+            <span>{t("landing.footer.languages")}</span>
           </span>
           {" "}
           <span>{t("common.version.0.1.0.b3.e377e2d4")}</span>

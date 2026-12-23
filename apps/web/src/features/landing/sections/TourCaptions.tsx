@@ -16,52 +16,14 @@ interface Chapter {
 
 export function TourCaptions({ l }: { l: LandingI18n }) {
   const { t, d, href } = l;
+  // One sample week, told across the five chapters (all numbers are sample data).
+  const story = (n: number) => ({ title: t(`landing.story.ch${n}.title`), body: t(`landing.story.ch${n}.body`) });
   const chapters: Chapter[] = [
-    {
-      focus: "journal",
-      tint: "sync",
-      num: "01",
-      label: "landing.tour.ch1.label",
-      title: t("common.automatic.mt4.mt5.sync.d0212f67"),
-      body: t("common.connect.your.mt4.mt5.account.via.metaapi.6af85f6c"),
-    },
-    {
-      focus: "analytics",
-      tint: "gold",
-      num: "02",
-      label: "landing.tour.ch2.label",
-      title: t("common.performance.dashboard.27cc8506"),
-      body: t("common.not.just.a.chart.ai.score.risk.77fa217e"),
-    },
-    {
-      focus: "coach",
-      tint: "ai",
-      num: "03",
-      label: "landing.tour.ch3.label",
-      title: (
-        <>
-          <span>{t("common.ask.a.coach.that.7c111138")}</span> <span className="gold">{t("common.understands.your.trades.84daeabc")}</span>
-        </>
-      ),
-      body: t("common.automatic.detection.of.overtrading.revenge.trading.and.d7288577"),
-    },
-    {
-      focus: "security",
-      tint: "vault",
-      num: "04",
-      label: "landing.tour.ch4.label",
-      title: t("common.aes.256.gcm.field.level.encryption.cd06962b"),
-      body: t("common.investor.passwords.are.encrypted.at.the.field.1c78691d"),
-    },
-    {
-      focus: "growth",
-      tint: "growth",
-      num: "05",
-      label: "landing.tour.ch5.label",
-      title: t("landing.tour.ch5.title"),
-      body: t("landing.tour.ch5.body"),
-      cta: true,
-    },
+    { focus: "journal", tint: "sync", num: "01", label: "landing.tour.ch1.label", ...story(1) },
+    { focus: "analytics", tint: "gold", num: "02", label: "landing.tour.ch2.label", ...story(2) },
+    { focus: "coach", tint: "ai", num: "03", label: "landing.tour.ch3.label", ...story(3) },
+    { focus: "security", tint: "vault", num: "04", label: "landing.tour.ch4.label", ...story(4) },
+    { focus: "growth", tint: "growth", num: "05", label: "landing.tour.ch5.label", ...story(5), cta: true },
   ];
   const total = d(String(chapters.length).padStart(2, "0"));
   return (
