@@ -1,0 +1,263 @@
+/* =====================================================================================
+   Landing story pass (branch design/landing-ui-3d, 2026-12-22). Loaded after landing-premium.css.
+   - ONE TRADE, ONE STORY: the sample XAUUSD +$235 trade ([data-thread]) travels through the five
+     chapters; a glass token (.tour-trade) + light trail (.tour-trail) carry the eye between panels.
+   - The dashboard as one glass slab (.tour-slab), a WebGL light layer (.tour-gl) behind it.
+   - Tiers: html.d3-lite (weak device) drops blur, WebGL, particles and backdrop blur.
+   - Header: five primary links + "more" menu.
+   Static states (phone, reduced motion, no JS) show every thread element in its final state.
+   ===================================================================================== */
+
+/* =========================== HEADER: "more" menu =========================== */
+.nav-more .dd-menu { min-width: 260px; }
+.nav-more .dd-links { display: grid; gap: 2px; padding: 2px 2px 10px; margin-bottom: 8px; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+nav.links .nav-more .dd-link {
+  display: block; padding: 7px 12px; border-radius: 10px; color: var(--txt, #f1ede2);
+  font-size: 13.5px; font-weight: 600; line-height: 1.5; white-space: nowrap;
+}
+nav.links .nav-more .dd-link:hover { background: rgba(233, 196, 92, .08); color: var(--gold3, #f9e6a8); }
+@media (max-width: 1100px) {
+  nav.links .nav-more .dd-link { padding: 13px 26px; border-radius: 0; font-weight: 500; }
+  .nav-more .dd-links { padding: 0; margin: 0; }
+}
+
+/* =========================== THREAD: static (final) states =========================== */
+.tl-mid .thread-badge {
+  display: inline-flex; align-items: center; gap: 5px; margin-inline-start: 8px; vertical-align: 1px;
+  padding: 1px 8px 1px 7px; border-radius: 99px; white-space: nowrap;
+  font-size: 10px; font-weight: 700; line-height: 1.6; color: #86ecc0;
+  background: rgba(63, 220, 149, .1); border: 1px solid rgba(63, 220, 149, .32);
+}
+.tl-mid .thread-badge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #3fdc95; box-shadow: 0 0 6px #3fdc95; }
+
+.eq-ring { fill: none; stroke: rgba(249, 230, 168, .55); stroke-width: 1.2; transform-box: fill-box; transform-origin: center; }
+.thread-tag {
+  display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; white-space: nowrap;
+  padding: 6px 11px; border-radius: 11px; line-height: 1.3; font-style: normal;
+  background: linear-gradient(160deg, rgba(34, 30, 18, .95), rgba(10, 10, 14, .95));
+  border: 1px solid rgba(249, 230, 168, .5);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .55), 0 0 22px rgba(233, 196, 92, .22);
+}
+.thread-tag small { font-size: 9.5px; font-weight: 700; color: #cdbf95; letter-spacing: 0; }
+html[dir="ltr"] .thread-tag small { text-transform: uppercase; letter-spacing: .08em; font-size: 9px; }
+.thread-tag b, .thread-tag > span { font-family: 'Geist', 'Estedad', sans-serif; font-size: 14px; font-weight: 700; color: #3fdc95; font-feature-settings: "tnum" 1; }
+/* the chart svg is not mirrored in RTL: the newest point is always at the physical right end */
+.eq-chart .eq-tag { position: absolute; z-index: 3; right: calc(1.6% + 16px); top: 13%; translate: 0 -50%; align-items: flex-end; }
+html[dir="rtl"] .eq-chart .eq-tag { align-items: flex-start; }
+
+.thread-ref {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 9px; margin: -2px 0 12px; padding: 7px 11px;
+  border-radius: 10px; font-size: 11.5px; line-height: 1.5;
+  background: rgba(158, 140, 255, .06); border: 1px dashed rgba(158, 140, 255, .4);
+}
+.thread-ref-label { font-size: 10.5px; font-weight: 700; color: #b9adff; }
+.thread-ref b { font-weight: 700; color: var(--txt, #f1ede2); }
+.thread-ref-pnl { font-family: 'Geist', 'Estedad', sans-serif; font-weight: 700; color: #3fdc95; }
+
+.thread-vault {
+  margin-top: 12px; padding: 12px 14px; border-radius: 14px;
+  background: linear-gradient(160deg, rgba(104, 176, 255, .09), rgba(255, 255, 255, .012));
+  border: 1px solid rgba(104, 176, 255, .3);
+}
+.tv-head { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: #cfe3ff; }
+.tv-head svg { flex: none; width: 18px; height: 18px; color: #68b0ff; filter: drop-shadow(0 0 6px rgba(104, 176, 255, .6)); overflow: visible; }
+.tv-shackle { transform-box: fill-box; transform-origin: 100% 100%; transition: transform .48s var(--pro-ease,cubic-bezier(.22,.8,.24,1)); }
+.tv-state-run { display: none; }
+.tv-algo { margin-inline-start: auto; font-family: 'Geist', sans-serif; font-size: 11px; font-weight: 600; color: #8fb5e6; direction: ltr; unicode-bidi: isolate; }
+.tv-fields { display: grid; grid-template-columns: 1.5fr 1fr .8fr; gap: 8px; margin-top: 10px; }
+.tv-f {
+  position: relative; display: flex; align-items: center; min-width: 0; min-height: 32px; padding: 5px 10px; overflow: hidden;
+  border-radius: 8px; background: rgba(0, 0, 0, .28); border: 1px solid rgba(255, 255, 255, .06); font-size: 12px;
+}
+.tv-plain { display: none; white-space: nowrap; font-weight: 700; color: var(--txt, #f1ede2); }
+.tv-cipher {
+  display: block; overflow: hidden; text-overflow: clip; white-space: nowrap; direction: ltr; unicode-bidi: isolate;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'DejaVu Sans Mono', monospace; font-size: 11.5px; letter-spacing: .02em; color: #9fc8ff;
+  background: none; padding: 0;
+}
+
+.cons-bars .cb .cb-add {
+  position: relative; z-index: 2; display: block; flex: none; height: 7%; min-height: 6px; margin-bottom: -7px;
+  border-radius: 6px 6px 2px 2px; background: linear-gradient(180deg, #fff1c4, #e9c45c);
+  box-shadow: 0 0 16px rgba(233, 196, 92, .75), inset 0 1px 0 rgba(255, 255, 255, .7);
+}
+.cons-bars .cb .cb-tag { position: absolute; bottom: calc(100% + 9px); inset-inline-end: -4px; }
+.cons-bars .cb .cb-tag::after {
+  content: ""; position: absolute; top: 100%; inset-inline-end: 12px; width: 1px; height: 9px;
+  background: linear-gradient(rgba(249, 230, 168, .7), transparent);
+}
+/* the legacy `.cons-bars .cb span` rules (tiny grey month labels, hidden on phone) must not hit the tag */
+.cons-bars .cb .cb-tag span { display: inline !important; font-size: inherit !important; color: inherit !important; }
+
+/* money amounts are LTR runs inside RTL rows: "+$235", never "235 $+" */
+:is(.tt-pnl, .thread-ref-pnl, .thread-tag b, .cb-tag > span) { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+.tv-f:nth-child(2) .tv-plain { direction: ltr; unicode-bidi: isolate; }
+
+/* the travelling token and canvases exist only in the 3D tour */
+.tour-trade, .tour-trail, .tour-gl, .tour-slab { display: none; }
+
+/* =========================== 3D TOUR (desktop + tablet) =========================== */
+html.d3:not(.d3-phone) .tour .db-shell { position: relative; }
+/* one physical slab: thin back planes give the glass a thickness */
+html.d3:not(.d3-phone) .tour-slab {
+  display: block; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; transform-style: preserve-3d;
+}
+html.d3:not(.d3-phone) .tour-slab > i {
+  position: absolute; inset: 0; border-radius: inherit; display: block;
+  border: 1px solid rgba(233, 196, 92, .12); background: rgba(6, 7, 11, .55);
+}
+html.d3:not(.d3-phone) .tour-slab > i:nth-child(1) { transform: translateZ(-7px); }
+html.d3:not(.d3-phone) .tour-slab > i:nth-child(2) { transform: translateZ(-14px); border-color: rgba(233, 196, 92, .08); }
+html.d3:not(.d3-phone) .tour-slab > i:nth-child(3) {
+  transform: translateZ(-21px); background: rgba(3, 4, 7, .92); border-color: rgba(233, 196, 92, .06);
+  box-shadow: 0 60px 140px -20px rgba(0, 0, 0, .95), 0 0 90px rgba(var(--tint, 233, 196, 92), .08);
+}
+
+/* token: the trade itself, flying between panels */
+html.d3:not(.d3-phone) .tour-trade {
+  display: flex; position: absolute; left: 0; top: 0; z-index: 9; align-items: center; gap: 9px;
+  padding: 8px 13px; border-radius: 13px; white-space: nowrap; pointer-events: none; opacity: 0;
+  font-size: 13px; color: #f6ecd0; transform-origin: 50% 50%; will-change: transform, opacity;
+  background: linear-gradient(160deg, rgba(40, 34, 18, .94), rgba(10, 10, 14, .94));
+  border: 1px solid rgba(249, 230, 168, .65);
+  box-shadow: 0 0 0 1px rgba(233, 196, 92, .15), 0 0 34px rgba(233, 196, 92, .5), 0 18px 44px rgba(0, 0, 0, .65);
+}
+.tour-trade .tt-dot { width: 8px; height: 8px; border-radius: 50%; background: #fff1c4; box-shadow: 0 0 10px 3px rgba(233, 196, 92, .9); }
+.tour-trade b { font-weight: 700; }
+.tour-trade .tt-pnl { font-family: 'Geist', 'Estedad', sans-serif; font-weight: 700; color: var(--vl-up, #3fdc95); font-feature-settings: "tnum" 1; }
+
+html.d3:not(.d3-phone) .tour-trail { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
+html.d3:not(.d3-phone):not(.d3-lite) .tour.gl-on .tour-gl { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+html.d3:not(.d3-lite) .tour.gl-on :is(.tour-glow, .tour-beam) { display: none; }
+html.d3:not(.d3-lite) .tour.gl-on .tour-floor { opacity: .35; }
+
+/* where the trade is right now: a gold ring on its panel element */
+html.d3:not(.d3-phone) .tour .tl-row[data-thread] { position: relative; }
+html.d3:not(.d3-phone) .tour .tl-row.is-thread {
+  border-color: rgba(249, 230, 168, .55);
+  background: linear-gradient(90deg, rgba(233, 196, 92, .12), rgba(233, 196, 92, .03));
+  box-shadow: 0 0 0 1px rgba(233, 196, 92, .25), 0 0 28px rgba(233, 196, 92, .22);
+}
+html.d3:not(.d3-phone) .tour .thread-ref.is-thread { border-style: solid; border-color: rgba(249, 230, 168, .55); box-shadow: 0 0 24px rgba(233, 196, 92, .16); }
+html.d3:not(.d3-phone) .tour .thread-vault.is-thread { box-shadow: 0 0 0 1px rgba(104, 176, 255, .2), 0 0 30px rgba(104, 176, 255, .16); }
+
+/* chapter 01: the trade syncs in from the top and lands in the journal */
+@keyframes vl-sync {
+  0% { opacity: 0; translate: 0 -46px; filter: brightness(2); }
+  55% { opacity: 1; translate: 0 4px; }
+  100% { opacity: 1; translate: 0 0; filter: brightness(1); }
+}
+@keyframes vl-sync-flash { 0% { background-position: 140% 0; } 100% { background-position: -60% 0; } }
+html.d3 .tour .tl-row.d3-in.d3-sync { animation: vl-sync 1s cubic-bezier(.2, .8, .2, 1) .15s both; }
+html.d3:not(.d3-phone) .tour .tl-row.d3-sync::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 241, 196, .28) 50%, transparent 70%) no-repeat;
+  background-size: 250% 100%; animation: vl-sync-flash 1.1s ease .55s both;
+}
+@keyframes vl-pop { from { opacity: 0; scale: .7; } 70% { opacity: 1; scale: 1.06; } to { opacity: 1; scale: 1; } }
+html.d3:not(.d3-phone) .tour .thread-badge { opacity: 0; }
+html.d3:not(.d3-phone) .tour .d3-sync .thread-badge { animation: vl-pop .55s cubic-bezier(.2, .8, .2, 1) 1s both; }
+
+/* chapter 02: the newest point on the equity curve */
+html.d3:not(.d3-phone) .tour .eq-tag { opacity: 0; }
+html.d3:not(.d3-phone) .tour .eq-tag.d3-pop { animation: vl-pop .6s cubic-bezier(.2, .8, .2, 1) 1.9s both; }
+@keyframes vl-ring { 0% { scale: .6; opacity: .9; } 100% { scale: 2.6; opacity: 0; } }
+html.d3:not(.d3-phone) .tour .eq-ring { opacity: 0; }
+html.d3:not(.d3-phone) .tour[data-step="2"] .eq-ring { animation: vl-ring 1.6s ease-out 2s 3; }
+
+/* chapter 03: the coach's review names it */
+html.d3:not(.d3-phone) .tour .thread-ref { opacity: 0; }
+html.d3:not(.d3-phone) .tour .thread-ref.d3-pop { animation: vl-pop .6s cubic-bezier(.2, .8, .2, 1) 1.6s both; }
+
+/* chapter 04: plain fields → ciphertext → locked */
+html.d3:not(.d3-phone) .tour .thread-vault:not(.tv-scramble):not(.tv-done) .tv-plain { display: block; }
+html.d3:not(.d3-phone) .tour .thread-vault:not(.tv-scramble):not(.tv-done) .tv-cipher { display: none; }
+html.d3:not(.d3-phone) .tour .thread-vault:not(.tv-done) .tv-state-run { display: inline; }
+html.d3:not(.d3-phone) .tour .thread-vault:not(.tv-done) .tv-state-done { display: none; }
+html.d3:not(.d3-phone) .tour .thread-vault:not(.tv-done) .tv-shackle { transform: translateY(-3px) rotate(-14deg); }
+@keyframes vl-blink { 50% { opacity: .35; } }
+html.d3:not(.d3-phone) .tour .thread-vault.tv-run:not(.tv-done) .tv-state-run { animation: vl-blink 1s ease-in-out infinite; }
+html.d3:not(.d3-phone) .tour .thread-vault.tv-scramble .tv-f { border-color: rgba(104, 176, 255, .35); box-shadow: inset 0 0 18px rgba(104, 176, 255, .12); }
+@keyframes vl-lock { 0% { box-shadow: 0 0 0 1px rgba(104, 176, 255, .7), 0 0 46px rgba(104, 176, 255, .45); } }
+html.d3:not(.d3-phone) .tour .thread-vault.tv-done { animation: vl-lock 1.2s ease-out both; }
+html.d3:not(.d3-phone) .tour .thread-vault.tv-done .tv-state-done { animation: vl-pop .45s ease both; }
+
+/* chapter 05: it adds to this month's bar */
+html.d3:not(.d3-phone) .tour .cb-add { height: 0; min-height: 0; transition: none; }
+html.d3:not(.d3-phone) .tour .cb-add .cb-tag { opacity: 0; }
+@keyframes vl-grow { from { height: 0; } to { height: 7%; } }
+html.d3:not(.d3-phone) .tour .cb-add.d3-grow { animation: vl-grow .7s cubic-bezier(.3, 1.4, .5, 1) 1.25s both; min-height: 0; }
+html.d3:not(.d3-phone) .tour .cb-add.d3-grow .cb-tag { animation: vl-pop .55s cubic-bezier(.2, .8, .2, 1) 1.65s both; }
+
+html.d3.d3-tablet .tour-sec { width: 64%; inset-inline-start: 18%; top: 14%; }
+
+/* a taller monthly chart in the tour, so chapter 05 frames a real panel, not a strip */
+html.d3:not(.d3-phone) .tour .cons-bars { height: 210px !important; }
+html.d3:not(.d3-phone) .tour .cons-bars::before { top: 62px; }
+html.d3:not(.d3-phone) .tour .db-panel.wide { position: relative; padding-bottom: 34px; }
+html.d3:not(.d3-phone) .tour .db-panel.wide .cons-quarters { bottom: 12px; }
+html.d3:not(.d3-phone) .tour .db-panel.wide .cons-bars { margin-bottom: 0 !important; }
+
+/* =========================== bigger, closer framing: narrower captions =========================== */
+html.d3:not(.d3-phone):not(.d3-tablet) .tour-caps { inset-inline-start: 4vw; width: min(440px, 31vw); }
+html.d3:not(.d3-phone):not(.d3-tablet) .tour-cap-title { font-size: clamp(26px, 2.55vw, 42px); }
+html.d3:not(.d3-phone):not(.d3-tablet) .tour-cap-body { font-size: clamp(14.5px, 1.05vw, 17px); max-width: 44ch; }
+html.d3:not(.d3-phone):not(.d3-tablet) .tour-cap-ghost { font-size: clamp(110px, 11vw, 180px); }
+html.d3:not(.d3-phone):not(.d3-tablet)[dir="rtl"] .tour-vignette {
+  background: linear-gradient(270deg, rgba(4, 5, 10, .95) 0%, rgba(4, 5, 10, .78) 24%, rgba(4, 5, 10, 0) 40%),
+    radial-gradient(130% 100% at 50% 50%, transparent 58%, rgba(2, 3, 6, .7) 100%);
+}
+html.d3:not(.d3-phone):not(.d3-tablet)[dir="ltr"] .tour-vignette {
+  background: linear-gradient(90deg, rgba(4, 5, 10, .95) 0%, rgba(4, 5, 10, .78) 24%, rgba(4, 5, 10, 0) 40%),
+    radial-gradient(130% 100% at 50% 50%, transparent 58%, rgba(2, 3, 6, .7) 100%);
+}
+html.d3:not(.d3-phone) .tour .tour-sample { top: 82px; }
+
+/* =========================== LITE TIER (weak devices) =========================== */
+html.d3-lite .tour [data-layer].is-dim { filter: brightness(.36) saturate(.6) !important; }
+html.d3-lite :is(.tour-rail, #header.scrolled, header.scrolled) { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(6, 7, 12, .95) !important; }
+html.d3-lite .tour-beam { display: none; }
+html.d3-lite .hero-visual::after { filter: none; }
+html.d3-lite .tour :is(.db-panel, .kpi)::before { display: none; }
+@keyframes vl-row-in-lite { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+html.d3-lite .tour :is(.tl-row, .sec-item).d3-in { animation-name: vl-row-in-lite; }
+html.d3-lite .tour-trade { box-shadow: 0 0 0 1px rgba(233, 196, 92, .25), 0 14px 30px rgba(0, 0, 0, .6); }
+
+/* =========================== reduced motion: calm, final states =========================== */
+@media (prefers-reduced-motion: reduce) {
+  .hero .db-hero, .hero .db-hero *, .hero .v-frame, .hero .float-chip { animation: none !important; }
+  .d3-wires { display: none; }
+}
+
+/* no hard seam where the sticky stage begins: the stage and its light fade in from the page */
+html.d3:not(.d3-phone) .tour-stage { background: radial-gradient(120% 70% at 50% 35%, rgba(12, 15, 26, .75), rgba(4, 5, 10, 0) 72%); }
+html.d3:not(.d3-phone) .tour.gl-on .tour-gl {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 100%);
+}
+/* the newest equity point reads at tour scale */
+html.d3:not(.d3-phone) .tour .eq-tag { padding: 7px 13px; }
+html.d3:not(.d3-phone) .tour .eq-tag small { font-size: 11px; }
+html.d3:not(.d3-phone) .tour .eq-tag b { font-size: 17px; }
+
+/* =========================== story pass, round 2 polish =========================== */
+/* the monthly chart's average line: its label comes from the catalog (fa in Estedad), not a Latin CSS string */
+.cons-bars[data-avg]::before {
+  content: attr(data-avg); font: 700 10px/1.5 'Estedad', 'Geist', sans-serif; letter-spacing: 0;
+}
+html[dir="ltr"] .cons-bars[data-avg]::before { font-family: 'Geist', 'Estedad', sans-serif; font-size: 9px; letter-spacing: .08em; text-transform: uppercase; }
+
+/* a journal row keeps "GBPJPY — Buy" on one line (phone too); the tags wrap instead */
+.tl-row .tl-mid { flex: 1 0 auto; }
+.tl-row .tl-mid b { white-space: nowrap; }
+html[dir="ltr"] .tl-row .tl-mid { text-align: left; }
+.tl-row .tl-tags { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+
+/* chapter numbers: a crisp hairline with a faint tinted fill, not a muddy double edge */
+html.d3:not(.d3-phone) .tour-cap-ghost {
+  opacity: .85; -webkit-text-stroke: 1.25px rgba(var(--tint), .46);
+  background: linear-gradient(180deg, rgba(var(--tint), .16), rgba(var(--tint), 0) 78%);
+  -webkit-background-clip: text; background-clip: text;
+}
+/* the «sample data» chip lives in the caption column on desktop, where it never sits on a close-up panel */
+html.d3:not(.d3-phone):not(.d3-tablet) .tour .tour-sample { inset-inline-end: auto; inset-inline-start: 4vw; top: 92px; }

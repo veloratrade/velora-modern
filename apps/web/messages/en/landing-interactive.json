@@ -2,7 +2,7 @@
   "locale": "en",
   "version": "2026.08.30.2",
   "feature": "landing-interactive",
-  "provenance": "Moved from hard-coded copy in Legacy public/assets/velora-how-modals.js (v2026.08.13.3) and velora-product-gallery.js (v20260813.2) @edede31. Keys under landing.how.close are new: Legacy rendered the Persian word for close in BOTH locales (EN defect, F-04 class).",
+  "provenance": "Moved from hard-coded copy in Legacy public/assets/velora-how-modals.js (v2026.08.13.3) and velora-product-gallery.js (v20260813.2) @edede31. Keys under landing.how.close are new: Legacy rendered the Persian word for close in BOTH locales (EN defect, F-04 class). Keys under landing.tour.* are new (2026-12-22, 3D product tour on branch design/landing-ui-3d). Keys landing.tour.thread.*, landing.tour.chart.average and landing.nav.more are new (2026-12-22, story pass: one sample trade through the tour; the monthly chart's average line label, formerly a hard-coded Latin CSS string; header 'more' menu).",
   "messages": {
     "landing.how.close": "Close",
     "landing.how.connect.kicker": "STEP 01 / SECURE CONNECTION",
@@ -57,6 +57,23 @@
     "landing.how.grow.stat1.value": "68%",
     "landing.how.grow.stat2.value": "1.82",
     "landing.how.grow.stat3.value": "32 / 100",
-    "landing.how.grow.stat4.value": "82%"
+    "landing.how.grow.stat4.value": "82%",
+    "landing.tour.aria": "3D product tour",
+    "landing.tour.sample": "Sample data",
+    "landing.tour.ch1.label": "Record",
+    "landing.tour.ch2.label": "Analyze",
+    "landing.tour.ch3.label": "AI coach",
+    "landing.tour.ch4.label": "Security",
+    "landing.tour.ch5.label": "Grow",
+    "landing.tour.ch5.title": "Growth you can see, month by month",
+    "landing.tour.ch5.body": "Each month's net P&L is normalized so your real trend shows, not one lucky trade. Start free and upgrade whenever you are ready.",
+    "landing.nav.more": "More",
+    "landing.tour.thread.synced": "Synced",
+    "landing.tour.thread.newest": "Latest trade",
+    "landing.tour.thread.coach": "Reviewed trade",
+    "landing.tour.thread.encrypting": "Encrypting",
+    "landing.tour.thread.encrypted": "Encrypted",
+    "landing.tour.thread.month": "This month",
+    "landing.tour.chart.average": "Average"
   }
 }

@@ -46,11 +46,13 @@ export function SiteHeader({ l }: { l: LandingI18n }) {
             {" "}
             <a href="#screenshots">{t("common.product.55407bd1")}</a>
             {" "}
-            <div className="nav-dd">
+            <a href="#pricing">{t("common.pricing.661506b9")}</a>
+            {" "}
+            <div className="nav-dd nav-more">
               {" "}
               <button className="nav-dd-btn" aria-expanded="false" aria-haspopup="true">
                 {" "}
-                <span>{t("common.roadmap.44b96602")}</span>
+                <span>{t("landing.nav.more")}</span>
                 {" "}
                 <svg className="chev" fill="none" height="12" viewBox="0 0 24 24" width="12">
                   <path d="M6 9l6 6 6-6" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" />
@@ -60,6 +62,10 @@ export function SiteHeader({ l }: { l: LandingI18n }) {
               {" "}
               <div className="dd-menu">
                 {" "}
+                <div className="dd-links">
+                  <a className="dd-link" href="#faq">{t("common.faq.d874deb8")}</a>
+                  <a className="dd-link" href={href("/blog/")}>{t("common.blog.4a829cc7")}</a>
+                </div>
                 <div className="dd-label">{t("common.coming.soon.a33ac742")}</div>
                 {" "}
                 <a className="dd-item" href="#screenshots">
@@ -150,12 +156,6 @@ export function SiteHeader({ l }: { l: LandingI18n }) {
               </div>
               {" "}
             </div>
-            {" "}
-            <a href="#pricing">{t("common.pricing.661506b9")}</a>
-            {" "}
-            <a href={href("/blog/")}>{t("common.blog.4a829cc7")}</a>
-            {" "}
-            <a href="#faq">{t("common.faq.d874deb8")}</a>
             {" "}
             <a className="nav-login" href={href("/login")}>{t("common.login.e09e596b")}</a>
             {" "}

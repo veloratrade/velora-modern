@@ -7,7 +7,7 @@ export function CtaBand({ l }: { l: LandingI18n }) {
   const { t, href } = l;
   return (
     <>
-      <section className="cta-band" id="cta">
+      <section className="cta-band" data-depth="tilt" id="cta">
         {" "}
         <div className="wrap">
           {" "}

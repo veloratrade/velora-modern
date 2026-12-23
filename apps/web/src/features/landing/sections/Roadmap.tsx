@@ -29,7 +29,7 @@ export function Roadmap({ l }: { l: LandingI18n }) {
             {" "}
             <div className="road-line" />
             {" "}
-            <div className="road-grid grid-stagger">
+            <div className="road-grid grid-stagger" data-depth="fan">
               {" "}
               <div className="road-node reveal">
                 <span className="phase">{t("common.phase.1.d6210bbd")}</span>

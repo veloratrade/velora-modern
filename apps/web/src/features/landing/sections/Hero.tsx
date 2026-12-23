@@ -18,9 +18,19 @@ export function Hero({ l }: { l: LandingI18n }) {
             <span className="badge eyebrow">{t("common.public.beta.v0.1.f1015bae")}</span>
             {" "}
             <h1>
-              <span>{t("common.your.815d8a2a")}</span>
-              {" "}
-              <span className="gold-shimmer">{t("common.ai.trading.workspace.de423505")}</span>
+              {l.locale === "fa" ? (
+                <>
+                  <span className="gold-shimmer">{t("common.ai.trading.workspace.de423505")}</span>
+                  {" "}
+                  <span>{t("common.your.815d8a2a")}</span>
+                </>
+              ) : (
+                <>
+                  <span>{t("common.your.815d8a2a")}</span>
+                  {" "}
+                  <span className="gold-shimmer">{t("common.ai.trading.workspace.de423505")}</span>
+                </>
+              )}
             </h1>
             {" "}
             <p className="lead">{t("common.analyze.every.trade.improve.your.consistency.and.5de0df83")}</p>
@@ -73,6 +83,7 @@ export function Hero({ l }: { l: LandingI18n }) {
             <div className="v-ring2" aria-hidden="true" />
             {" "}
             <div className="v-glow" />
+            <span className="tour-sample hero-sample">{t("landing.tour.sample")}</span>
             {" "}
             <div className="v-frame" id="vframe">
               {" "}

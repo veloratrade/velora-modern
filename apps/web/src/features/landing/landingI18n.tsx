@@ -53,7 +53,12 @@ export function createLandingI18n(locale: Locale): LandingI18n {
     t: (key) => latinNodes(raw(key)),
     ta: (key) => toLatin(raw(key)),
     d: (text) => latinNodes(text),
-    f: (kind, value, options, currency) => latinNodes(formatValue(locale, kind, value, options ?? {}, currency ?? "USD")),
+    // Money is one LTR token in both locales ("+$2,345"): fa-IR Intl output carries LRMs and a NBSP
+    // after the symbol ("‎+‎$ 2,345"), which split the run and left a gap between "$" and the digits.
+    f: (kind, value, options, currency) => {
+      const s = formatValue(locale, kind, value, options ?? {}, currency ?? "USD");
+      return latinNodes(kind === "currency" ? s.replace(/[\u200e\u200f\u061c]/g, "").replace(/\u2212/g, "-").replace(/\$[\u00a0\u202f ]+/g, "$") : s);
+    },
     href: (legacyPath) => mapLegacyHref(locale, legacyPath),
     aiCopy: () => {
       // Parameters identical to the Legacy landing script's answerParams(): these are

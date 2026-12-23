@@ -1,0 +1,308 @@
+/* =====================================================================================
+   Landing "pro pass" (branch design/landing-ui-3d, 2026-12-22). Loaded last.
+   Owner: "Great, but make it more professional." Reference bar: Linear / Stripe / Apple product pages.
+   Principles applied here (overrides only; markup, copy and section order are unchanged):
+   - Restraint: one light source per chapter, hairline edges instead of glows, no looping shine,
+     quieter particles, chapter tint only on the active element.
+   - Type scale (px): 12 · 13 · 14 · 16 · 20 · 28 · 40 · 56. Persian always Estedad, Latin digits Geist.
+   - 8px spacing grid; radii 8 / 12 / 16 / 24.
+   - Motion: two curves only, --pro-ease (out) and --pro-ease-io (in-out); 240 / 480 / 800 ms.
+   ===================================================================================== */
+
+:root {
+  --pro-ease: cubic-bezier(.22, .8, .24, 1);
+  --pro-ease-io: cubic-bezier(.65, 0, .35, 1);
+  --pro-line: rgba(255, 255, 255, .08);
+  --pro-line-gold: rgba(233, 196, 92, .22);
+  --pro-ink: #05060a;
+  --pro-r1: 8px; --pro-r2: 12px; --pro-r3: 16px; --pro-r4: 24px;
+}
+
+/* =========================== GLOBAL RESTRAINT =========================== */
+/* the looping shine on every gold button read as a game UI; light now only answers the pointer */
+html:has(#bg3d) .btn-gold::after { animation: none; opacity: 0; }
+html:has(#bg3d) .btn-gold {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .35) inset, 0 8px 24px -8px rgba(212, 175, 55, .45);
+}
+html:has(#bg3d) .btn-gold:hover { box-shadow: 0 1px 0 rgba(255, 255, 255, .45) inset, 0 12px 32px -8px rgba(212, 175, 55, .55); }
+html:has(#bg3d) .btn { border-radius: var(--pro-r2); font-size: 15px; letter-spacing: 0; }
+/* scroll progress: a 2px hairline, not a 3px gold bar */
+html:has(#bg3d) #prog { height: 2px; opacity: .8; box-shadow: none; }
+/* section heads: hairline divider, no glow */
+html:has(#bg3d) .sec-head::after { box-shadow: none; opacity: .7; }
+html:has(#bg3d) .sec-head { margin-bottom: 56px; }
+html:has(#bg3d) .eyebrow { font-size: 13px; letter-spacing: 0; }
+html:has(#bg3d)[dir="ltr"] .eyebrow { font-size: 12px; letter-spacing: .08em; }
+html:has(#bg3d) .sec-item svg { filter: none; }
+
+/* =========================== HEADER =========================== */
+html:has(#bg3d) #header .logo-mark { box-shadow: 0 0 0 1px rgba(233, 196, 92, .28), inset 0 0 12px rgba(212, 175, 55, .06); }
+html:has(#bg3d) #header .btn-gold { padding: 9px 20px; font-size: 14px; }
+html:has(#bg3d) #header.scrolled, html:has(#bg3d) header.scrolled {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .06), 0 16px 40px -16px rgba(0, 0, 0, .6);
+}
+
+/* =========================== TOUR: quieter glass =========================== */
+/* focused panel: a crisp tinted hairline and a soft contact shadow, no coloured halo */
+html.d3:not(.d3-phone) .tour [data-layer].is-focus {
+  box-shadow: 0 60px 120px -40px rgba(0, 0, 0, .95), 0 0 0 1px rgba(var(--tint), .34),
+    inset 0 1px 0 rgba(255, 248, 225, .08);
+}
+html.d3:not(.d3-phone) .tour .db-kpis[data-layer].is-focus .kpi {
+  box-shadow: 0 32px 72px -28px rgba(0, 0, 0, .9), 0 0 0 1px rgba(var(--tint), .26);
+}
+html.d3:not(.d3-phone) .tour [data-layer].is-dim { filter: blur(2px) brightness(.34) saturate(.5); }
+html.d3:not(.d3-phone) .tour .db-shell { box-shadow: 0 80px 160px -40px rgba(0, 0, 0, .95); }
+html.d3:not(.d3-phone) .tour-slab > i:nth-child(3) { box-shadow: 0 60px 140px -20px rgba(0, 0, 0, .95); }
+/* one consistent edge for every glass panel: neutral hairline with a faint warm top */
+html.d3:not(.d3-phone) .tour :is(.db-panel, .kpi) {
+  background: linear-gradient(170deg, rgba(22, 24, 33, .97), rgba(10, 11, 16, .98)) padding-box,
+    linear-gradient(180deg, rgba(249, 230, 168, .22), rgba(255, 255, 255, .06) 30%, rgba(255, 255, 255, .04)) border-box;
+  box-shadow: 0 24px 56px -24px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 248, 225, .04);
+}
+html.d3:not(.d3-phone) .tour :is(.db-panel, .kpi)::before { opacity: .6; }
+html.d3:not(.d3-phone) .tour-sec .sec-item svg { filter: none; }
+html.d3:not(.d3-phone) .tour .tl-dot.up, html.d3:not(.d3-phone) .tour .tl-dot.dn { box-shadow: none; }
+/* the travelling trade: a clean glass chip, not a glowing coin */
+html.d3:not(.d3-phone) .tour-trade {
+  border-color: rgba(249, 230, 168, .5);
+  box-shadow: 0 0 0 1px rgba(233, 196, 92, .1), 0 0 18px rgba(233, 196, 92, .22), 0 16px 40px rgba(0, 0, 0, .6);
+}
+.tour-trade .tt-dot { box-shadow: 0 0 6px 1px rgba(233, 196, 92, .7); }
+html.d3:not(.d3-phone) .tour .tl-row.is-thread {
+  border-color: rgba(249, 230, 168, .42);
+  background: linear-gradient(90deg, rgba(233, 196, 92, .09), rgba(233, 196, 92, .025));
+  box-shadow: 0 0 0 1px rgba(233, 196, 92, .14);
+}
+html.d3:not(.d3-phone) .tour .thread-ref.is-thread { box-shadow: none; }
+html.d3:not(.d3-phone) .tour .thread-vault.is-thread { box-shadow: 0 0 0 1px rgba(104, 176, 255, .16); }
+.thread-tag { box-shadow: 0 10px 24px rgba(0, 0, 0, .5); border-color: rgba(249, 230, 168, .4); }
+.tv-head svg { filter: none; }
+.cons-bars .cb .cb-add { box-shadow: 0 0 10px rgba(233, 196, 92, .4), inset 0 1px 0 rgba(255, 255, 255, .6); }
+
+/* chapter 05 is a hero-size shot: the monthly chart is a real, tall chart inside the tour */
+html.d3:not(.d3-phone):not(.d3-tablet) .tour .cons-bars { height: 448px !important; }
+html.d3:not(.d3-phone):not(.d3-tablet) .tour .cons-bars::before { top: 120px; }
+html.d3.d3-tablet .tour .cons-bars { height: 300px !important; }
+html.d3.d3-tablet .tour .cons-bars::before { top: 84px; }
+
+/* =========================== TOUR: captions =========================== */
+/* strict hierarchy: eyebrow 13 / title 40 / body 16, on an 8px rhythm, one measure (40ch) */
+html.d3:not(.d3-phone):not(.d3-tablet) .tour-cap-title { font-size: clamp(28px, 2.5vw, 40px); line-height: 1.35; margin-bottom: 16px; }
+html.d3:not(.d3-phone):not(.d3-tablet)[dir="ltr"] .tour-cap-title { line-height: 1.12; }
+html.d3:not(.d3-phone):not(.d3-tablet) .tour-cap-body { font-size: 16px; line-height: 1.95; max-width: 40ch; color: #aaa493; }
+html.d3:not(.d3-phone):not(.d3-tablet)[dir="ltr"] .tour-cap-body { line-height: 1.6; max-width: 42ch; }
+.tour-cap-kicker { margin-bottom: 16px; gap: 8px; }
+.tour-cap-label { font-size: 13px; font-weight: 600; }
+html[dir="ltr"] .tour-cap-label { font-size: 12px; letter-spacing: .12em; }
+.tour-cap-num { font-size: 13px; font-weight: 600; letter-spacing: .04em; }
+.tour-cap-of { font-size: 12px; color: #5f5b50; }
+.tour-cap-rule { width: 24px; }
+.tour-cap-cta { margin-top: 32px; }
+/* the chapter numeral is a watermark, not a headline: thinner, quieter */
+html.d3:not(.d3-phone) .tour-cap-ghost {
+  opacity: 1; -webkit-text-stroke: 1px rgba(var(--tint), .2);
+  background: linear-gradient(180deg, rgba(var(--tint), .06), rgba(var(--tint), 0) 70%);
+  -webkit-background-clip: text; background-clip: text;
+}
+html.d3:not(.d3-phone):not(.d3-tablet) .tour-cap-ghost { font-size: clamp(104px, 10vw, 160px); top: -.92em; }
+
+/* =========================== TOUR: rail =========================== */
+/* neutral rail; only the active chapter carries its tint */
+html.d3:not(.d3-phone) .tour-rail {
+  bottom: 24px; padding: 4px; gap: 0; border-radius: var(--pro-r3);
+  background: rgba(8, 9, 14, .7); border-color: var(--pro-line);
+  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, .6);
+}
+.tour-dot { font-size: 13px; font-weight: 500; padding: 8px 16px 12px; border-radius: var(--pro-r2); color: #77725f; gap: 8px; }
+.tour-dot-num { font-size: 12px; opacity: .6; }
+.tour-dot.done { color: #9c968a; }
+.tour-dot-bar { left: 16px; right: 16px; bottom: 6px; height: 1px; background: rgba(255, 255, 255, .08); }
+.tour-dot-bar i { background: rgba(255, 255, 255, .5); box-shadow: none; }
+.tour-dot.on .tour-dot-bar i { background: rgb(var(--tint)); }
+
+/* =========================== PRICING =========================== */
+/* the featured plan: dark glass with a gold edge (the gold slab made its copy unreadable) */
+html:has(#bg3d) .price-card.hot {
+  background: radial-gradient(120% 60% at 50% 0%, rgba(233, 196, 92, .13), transparent 60%) padding-box,
+    linear-gradient(180deg, rgba(20, 20, 26, .98), rgba(9, 10, 14, .98)) padding-box,
+    linear-gradient(165deg, rgba(249, 230, 168, .9), rgba(201, 148, 43, .35) 38%, rgba(255, 255, 255, .06) 70%, rgba(201, 148, 43, .45)) border-box !important;
+  background-size: auto !important; animation: none !important;
+  box-shadow: 0 32px 72px -24px rgba(0, 0, 0, .8), 0 0 0 1px rgba(233, 196, 92, .06) !important;
+}
+html:has(#bg3d) .price-card.hot::before { opacity: .35; }
+html:has(#bg3d) .price-card.hot h3 { text-shadow: none; }
+html:has(#bg3d) .price-card.hot .price b,
+html:has(#bg3d) .price-card.hot .price b .v-latn-num { text-shadow: none; }
+html:has(#bg3d) .price-card { border-radius: var(--pro-r4); }
+html:has(#bg3d) .hot-badge { box-shadow: 0 6px 16px -6px rgba(212, 175, 55, .5) !important; }
+
+/* =========================== FOOTER =========================== */
+/* same ink as the page (was slate navy); RTL layout in Persian; the newsletter "subscribed" note stays hidden until used */
+html:has(#bg3d) footer {
+  background: linear-gradient(180deg, rgba(233, 196, 92, .03), transparent 160px), var(--pro-ink);
+}
+html:has(#bg3d) footer::before { background: linear-gradient(90deg, transparent, rgba(233, 196, 92, .35) 30%, rgba(249, 230, 168, .55) 50%, rgba(233, 196, 92, .35) 70%, transparent); }
+html:has(#bg3d)[dir="rtl"] footer { direction: rtl; text-align: right; }
+html:has(#bg3d) footer :is(.f-col h4, .f-news h4) { color: #8f897a; letter-spacing: 0; font-size: 13px; }
+html:has(#bg3d)[dir="ltr"] footer :is(.f-col h4, .f-news h4) { letter-spacing: .08em; font-size: 12px; }
+html:has(#bg3d) footer :is(.f-news p, .f-slogan, .foot-bottom, .foot-legal) { color: #8a8476; }
+html:has(#bg3d) footer .f-brand .logo-mark { box-shadow: 0 0 0 1px rgba(233, 196, 92, .28); }
+html:has(#bg3d) footer .f-social a { border-color: var(--pro-line); }
+html:has(#bg3d) footer .foot-bottom { border-color: var(--pro-line); }
+.f-news .nl-ok[hidden] { display: none; }
+html:has(#bg3d) .foot-tagline { color: #d6d0c0; font-size: clamp(18px, 2vw, 24px); }
+html:has(#bg3d)[dir="rtl"] .foot-tagline { direction: rtl; }
+html:has(#bg3d) .nl-form input { border-color: rgba(255, 255, 255, .1) !important; background: rgba(255, 255, 255, .02) !important; }
+
+/* chapter 05 chart, at hero size: slender columns with a quiet warm fill, readable axis */
+html.d3:not(.d3-phone) .tour .cons-bars { gap: 20px !important; padding: 24px 24px 0 !important; border-radius: var(--pro-r2); }
+html.d3:not(.d3-phone) .tour .cons-bars .cb i {
+  background: linear-gradient(180deg, rgba(233, 196, 92, .14), rgba(233, 196, 92, .015) 85%) !important;
+  border-color: rgba(233, 196, 92, .16) !important; border-bottom-color: transparent !important;
+  box-shadow: none !important; border-radius: 6px 6px 0 0 !important;
+}
+html.d3:not(.d3-phone) .tour .cons-bars .cb i::before { height: 2px; box-shadow: none; }
+html.d3:not(.d3-phone) .tour .cons-bars .cb i::after { display: none; }
+html.d3:not(.d3-phone) .tour .cons-bars .cb.hot i {
+  background: linear-gradient(180deg, rgba(249, 230, 168, .42), rgba(201, 148, 43, .12) 90%) !important;
+  border-color: rgba(249, 230, 168, .5) !important; box-shadow: 0 0 24px -4px rgba(233, 196, 92, .3) !important;
+}
+html.d3:not(.d3-phone) .tour .cons-quarters { font: 500 11px/1 'Geist', sans-serif; letter-spacing: .06em; color: #6f6a5c; }
+
+/* caption scrim (desktop): split into layers that cross-fade with the chapter. The side scrim is a little
+   wider and flatter, so no dimmed panel edge runs behind the body copy; chapter 0 (establishing shot, no
+   caption) has no side scrim and its cropped lower edge falls into the floor instead. */
+html.d3:not(.d3-phone):not(.d3-tablet) .tour-vignette {
+  background: radial-gradient(130% 100% at 50% 50%, transparent 58%, rgba(2, 3, 6, .7) 100%) !important;
+}
+html.d3:not(.d3-phone):not(.d3-tablet) .tour-vignette::before,
+html.d3:not(.d3-phone):not(.d3-tablet) .tour-vignette::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; transition: opacity .8s var(--pro-ease);
+}
+html.d3:not(.d3-phone):not(.d3-tablet)[dir="rtl"] .tour-vignette::before {
+  background: linear-gradient(270deg, rgba(4, 5, 10, .96) 0%, rgba(4, 5, 10, .92) 27%, rgba(4, 5, 10, .5) 33%, rgba(4, 5, 10, 0) 38.5%);
+}
+html.d3:not(.d3-phone):not(.d3-tablet)[dir="ltr"] .tour-vignette::before {
+  background: linear-gradient(90deg, rgba(4, 5, 10, .96) 0%, rgba(4, 5, 10, .92) 27%, rgba(4, 5, 10, .5) 33%, rgba(4, 5, 10, 0) 38.5%);
+}
+html.d3:not(.d3-phone):not(.d3-tablet) .tour-vignette::after {
+  opacity: 0; background: linear-gradient(0deg, rgba(4, 5, 10, .97) 0%, rgba(4, 5, 10, .7) 14%, rgba(4, 5, 10, 0) 34%);
+}
+html.d3:not(.d3-phone):not(.d3-tablet) .tour[data-step="0"] .tour-vignette::before { opacity: 0; }
+html.d3:not(.d3-phone):not(.d3-tablet) .tour[data-step="0"] .tour-vignette::after { opacity: 1; }
+
+/* =====================================================================================
+   Pro pass round 2 (2026-12-23)
+   ===================================================================================== */
+
+/* ---- chapter 05: an honest close-up scale. The tour chart starts its y-axis at 50 (labelled 50 / 75 / 100),
+   so a 62 → 88 year reads as growth instead of twelve equal columns. Done with geometry only: each column is
+   twice the plot height, sits one plot-height below the floor and is clipped there, so a value v shows
+   (v − 50) / 50 of the plot. The data attributes and the replay are untouched. */
+.cons-axis { display: none; }
+html.d3:not(.d3-phone) .tour .cons-bars {
+  background: linear-gradient(170deg, rgba(255, 255, 255, .03), rgba(255, 255, 255, .008)) !important;
+  padding-inline-start: 48px !important;
+}
+html.d3:not(.d3-phone) .tour .cons-bars .cb {
+  height: 200% !important; translate: 0 50%;
+  clip-path: inset(-240px -40px 50% -40px);
+}
+html.d3:not(.d3-phone) .tour .cons-axis {
+  display: flex; flex-direction: column; justify-content: space-between;
+  position: absolute; inset: 24px 0 0 0; z-index: 0; pointer-events: none;
+}
+html.d3:not(.d3-phone) .tour .cons-axis span { position: relative; display: block; height: 0; border-top: 1px solid rgba(255, 255, 255, .07); }
+html.d3:not(.d3-phone) .tour .cons-axis span:last-child { border-top-color: rgba(255, 255, 255, .14); }
+html.d3:not(.d3-phone) .tour .cons-axis i {
+  position: absolute; top: -8px; font: 500 11px/16px 'Geist', sans-serif; font-style: normal;
+  color: #7a7464; direction: ltr; unicode-bidi: isolate; letter-spacing: .02em;
+}
+html[dir="rtl"].d3:not(.d3-phone) .tour .cons-axis i { right: 14px; }
+html[dir="ltr"].d3:not(.d3-phone) .tour .cons-axis i { left: 14px; }
+/* the dashed average (77) on the new scale: 24px + (1 − 0.54) × plot */
+html.d3:not(.d3-phone):not(.d3-tablet) .tour .cons-bars::before { top: 219px !important; inset-inline: 48px 24px; }
+/* tablet: the chart height follows the viewport height, so on a landscape tablet the panel stays wide and is
+   framed larger above the docked caption (300px left it small at 1024×768) */
+html.d3.d3-tablet .tour .cons-bars { --cbh: clamp(196px, 26vh, 300px); height: var(--cbh) !important; }
+html.d3.d3-tablet .tour .cons-bars::before { top: calc(24px + (var(--cbh) - 24px) * .46) !important; inset-inline: 48px 24px; }
+/* quarter labels sit under their three columns */
+html.d3:not(.d3-phone) .tour .db-panel.wide .cons-quarters { inset-inline: 64px 40px; font-size: 11px; color: #6f6a5c; }
+
+/* ---- header: a compact primary action, same weight as the nav, no glow */
+html:has(#bg3d) #header .nav-cta {
+  min-height: 36px; padding: 0 16px !important; font-size: 13.5px; font-weight: 600; gap: 8px;
+  background: linear-gradient(180deg, #efd27a, #d8b247) !important;
+  border-color: rgba(255, 240, 180, .55) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 1px 2px rgba(0, 0, 0, .4) !important;
+}
+html:has(#bg3d) #header .nav-cta:hover { translate: 0; transform: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 6px 16px -6px rgba(212, 175, 55, .5) !important; }
+html:has(#bg3d) #header .nav-cta::before { display: none; }
+html:has(#bg3d) #header .nav-cta svg { width: 13px; height: 13px; }
+html:has(#bg3d)[dir="ltr"] #header .logo { margin-inline-end: 24px; }
+
+/* ---- hero: the secondary line is a caption under the lead, in the reading direction of the page */
+html[dir="ltr"] .lead-sub { direction: ltr; text-align: left; }
+html:has(#bg3d) .hero .lead-sub { margin: 8px 0 32px; }
+/* the two hero actions are one pair: same height, weight and optical centre (the gold one was display:block,
+   so its arrow sat on the text's baseline instead of its middle) */
+html:has(#bg3d) .hero-ctas { gap: 12px; }
+html:has(#bg3d) .hero-ctas .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 52px; padding: 0 28px; font-size: 15px; font-weight: 700; line-height: 1;
+}
+html:has(#bg3d) .hero-ctas .btn svg { flex: none; }
+
+/* ---- pricing: one plane. The three cards share a depth and a baseline; only the featured card carries the edge. */
+html.d3 #pricing [data-depth="fan"] { transform: perspective(1700px) rotateX(calc(var(--dp) * -4deg)); }
+html.d3 #pricing [data-depth="fan"] > * { translate: 0 calc(var(--da) * 24px) 0; }
+html:has(#bg3d) .price-card.hot, html:has(#bg3d) .price-card.hot:hover { transform: none; }
+html:has(#bg3d) .price-card:hover { transform: translateY(-4px); }
+html:has(#bg3d) .price-card ul { align-content: start; gap: 12px; }
+html:has(#bg3d) .price-card .price { min-height: 84px; display: flex; align-items: baseline; gap: 8px; margin: 24px 0 8px; padding-bottom: 16px; border-bottom: 1px solid var(--pro-line); }
+html:has(#bg3d) .price-card .price b { line-height: 1.1; }
+/* every figure in the same ink; the featured plan is carried by its edge and badge, not by a second colour */
+html:has(#bg3d) .price-card .price b:has(.v-latn-num),
+html:has(#bg3d) .price-card .price b .v-latn-num { background: none !important; -webkit-text-fill-color: #f4efe2 !important; color: #f4efe2 !important; }
+html:has(#bg3d) .price-card .price b { font-size: 48px; }
+/* "Contact us" is a word, not a figure: set it in the text face at title size, neutral, so it does not shout */
+html:has(#bg3d) .price-card .price b:not(:has(.v-latn-num)) {
+  font-size: 32px; font-weight: 700; background: none; -webkit-text-fill-color: currentColor; color: #ece6d6;
+}
+html:has(#bg3d)[dir="rtl"] .price-card .price b:not(:has(.v-latn-num)) { font-family: 'Estedad', sans-serif; }
+html:has(#bg3d) .price-card .price > span { font-size: 14px; }
+html:has(#bg3d) .price-card, html:has(#bg3d) .price-card.hot { padding: 40px 32px 32px !important; }
+html:has(#bg3d) .price-card.hot h3 { font-size: 19px; margin-top: 0; }
+html:has(#bg3d) .price-card .desc { margin-bottom: 0; }
+
+/* ---- footer: RTL that holds at tablet and phone widths */
+/* the caret before the tagline points at the text in both directions (the legacy mirror flipped it twice in fa) */
+html:has(#bg3d)[dir="rtl"] .foot-tagline .arrow { display: inline-block; transform: scaleX(-1); margin: 0; margin-inline-end: 8px; }
+@media (max-width: 1100px) and (min-width: 721px) {
+  /* three link columns in one row, brand and newsletter full width (2 columns left "Company" alone) */
+  html:has(#bg3d) footer .foot { grid-template-columns: 1fr 1fr 1.25fr; gap: 40px 32px; }
+  /* a link with a Latin parenthetical, e.g. «شرایط استفاده از خدمات (Terms of Service)», never breaks inside it */
+  html:has(#bg3d) footer .f-col a { white-space: nowrap; }
+  html:has(#bg3d) footer .f-news { display: grid; grid-template-columns: 1fr minmax(280px, 1.1fr); column-gap: 32px; align-items: end; }
+  html:has(#bg3d) footer .f-news h4 { grid-column: 1 / -1; }
+  html:has(#bg3d) footer .f-news p { max-width: none; margin-bottom: 0; }
+}
+@media (max-width: 720px) {
+  html:has(#bg3d) footer .foot { grid-template-columns: 1fr 1fr; gap: 40px 24px; }
+  html:has(#bg3d) footer :is(.f-brand, .f-news) { grid-column: 1 / -1; }
+  html:has(#bg3d) footer .f-col ~ .f-col ~ .f-col { grid-column: 1 / -1; }
+  html:has(#bg3d) footer .f-news p { max-width: none; }
+  html:has(#bg3d) footer .f-news .nl-form input { width: auto; flex: 1; min-width: 0; }
+  /* keep the legal line clear of the floating back-to-top button */
+  html:has(#bg3d) footer .foot-legal { padding-bottom: 72px; }
+}
+
+/* ---- Pro pass r3 */
+/* en hero: "Performance Consistency" was cut to "Performance C…"; the KPI label wraps to two balanced lines instead */
+html:has(#bg3d)[dir="ltr"] .db-hero .kpi .k-label { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.2; text-wrap: balance; }
+/* overview (step 0, scale down to 0.7): the dashboard's secondary text is ~7px on screen, so it gets more contrast
+   (muted grey → a lighter warm grey); sizes are unchanged so the layout and every chapter's framing stay the same */
+#tour .db-shell { --mut: #bdb6a4; }
+#tour .db-shell :is(.p-sub, .k-label, .k-label-note) { font-weight: 500; }
+html:has(#bg3d)[dir="ltr"] .db-hero .kpi:not(.gauge-card) .k-label { flex: 1 1 100%; text-align: start; }
