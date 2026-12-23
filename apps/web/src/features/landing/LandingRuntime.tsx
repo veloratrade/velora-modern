@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { applyLandingTheme } from "./landingTheme";
 
 /**
  * LandingRuntime — ports the behavioral core of Legacy's inline landing script
@@ -24,6 +25,9 @@ import { useEffect } from "react";
 
 export function LandingRuntime() {
   useEffect(() => {
+    const lx = applyLandingTheme();
+    const star = lx ? lx.join(",") : "240,214,124";
+    const dustC = lx ? lx.join(",") : "233,196,92";
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     // ---- reveal / html.anim ----
@@ -261,7 +265,7 @@ export function LandingRuntime() {
               y = ((st.y * H - (t * 8 * st.z) % H) + H) % H;
             st.tw += 0.015;
             const a = 0.06 + Math.abs(Math.sin(st.tw)) * 0.18;
-            ctx.fillStyle = `rgba(240,214,124,${(a * (1 - st.z * 0.6)).toFixed(3)})`;
+            ctx.fillStyle = `rgba(${star},${(a * (1 - st.z * 0.6)).toFixed(3)})`;
             ctx.beginPath();
             ctx.arc(x, y, st.s * (1 - st.z * 0.5), 0, TAU);
             ctx.fill();
@@ -270,7 +274,7 @@ export function LandingRuntime() {
             d.y -= d.sp;
             if (d.y < -0.02) d.y = 1.02;
             const a = 0.06 + Math.abs(Math.sin(t * 2 + d.ph)) * 0.18;
-            ctx.fillStyle = `rgba(233,196,92,${a.toFixed(3)})`;
+            ctx.fillStyle = `rgba(${dustC},${a.toFixed(3)})`;
             ctx.beginPath();
             ctx.arc(d.x * W, d.y * H, d.r, 0, TAU);
             ctx.fill();

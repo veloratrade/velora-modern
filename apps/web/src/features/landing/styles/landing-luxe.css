@@ -1,0 +1,188 @@
+/* =====================================================================================
+   Luxe theme PROBE (branch design/landing-luxe-probe). Opt-in: html[data-theme="luxe-a"|"luxe-b"], set by
+   landingTheme.ts from ?theme=luxe-a|luxe-b (or localStorage velora.theme). Without it nothing here applies.
+   Loaded after landing-luxe-map.css (the generated colour map). Markup, copy, keys and section order unchanged.
+   A = warm champagne, B = cool platinum. Both on a warm near-black. Green/red stay for profit/loss only.
+   ===================================================================================== */
+
+@property --lx-m { syntax: "<percentage>"; inherits: false; initial-value: 140%; }
+
+/* ---------------------------------------------------------------- tokens */
+html[data-theme^="luxe"] {
+  --lx-bh: 30; --lx-bs: 9%;                       /* warm near-black */
+  --lx-acc: hsl(var(--lx-h) var(--lx-s) 74%);
+  --lx-acc-hi: hsl(var(--lx-h) var(--lx-s) 88%);
+  --lx-acc-lo: hsl(var(--lx-h) calc(var(--lx-s) * .8) 52%);
+  --lx-hair: linear-gradient(180deg, hsl(var(--lx-h) var(--lx-s) 86% / .26), rgba(255, 255, 255, .07) 34%, rgba(255, 255, 255, .03) 70%, hsl(var(--lx-h) var(--lx-s) 70% / .10));
+  --lx-inner: inset 0 1px 0 rgba(255, 255, 255, .075), inset 0 0 0 1px rgba(255, 255, 255, .015);
+  --lx-shadow: 0 1px 1px rgba(0, 0, 0, .35), 0 6px 12px -6px rgba(0, 0, 0, .45), 0 24px 48px -18px rgba(0, 0, 0, .55), 0 64px 110px -40px rgba(0, 0, 0, .7);
+  --lx-fill: linear-gradient(180deg, hsl(var(--lx-bh) 8% 10.5% / .92), hsl(var(--lx-bh) 8% 6.5% / .96));
+  --lx-dur: 800ms;
+  --lx-ease: var(--pro-ease, cubic-bezier(.22, .8, .24, 1));
+  --txt: #ece8e1; --mut: #a29b91; --vl-txt: #efebe4; --vl-mut: #a8a196;
+  --pro-ink: hsl(30 9% 3.6%);
+  --pro-line-gold: hsl(var(--lx-h) var(--lx-s) 80% / .2);
+  background-color: hsl(30 9% 3.6%);
+  font-variant-numeric: tabular-nums;
+}
+html[data-theme="luxe-a"] { --lx-h: 37; --lx-s: 40%; --lx-lift: .28; --vl-gold: 218, 197, 162; }
+html[data-theme="luxe-b"] { --lx-h: 216; --lx-s: 11%; --lx-lift: .30; --vl-gold: 188, 195, 206; }
+/* one accent: every chapter tint follows it (green/red stay on the numbers themselves) */
+html[data-theme^="luxe"] :where(.tour, .tour-cap, .tour-dot),
+html[data-theme^="luxe"] [data-tint] { --tint: var(--vl-gold); }
+
+/* ---------------------------------------------------------------- type */
+html[data-theme^="luxe"] .hero h1 {
+  font-size: clamp(40px, 5.6vw, 78px); line-height: 1.24; font-weight: 900; letter-spacing: -.012em;
+}
+html[data-theme^="luxe"][dir="ltr"] .hero h1 { font-weight: 700; letter-spacing: -.048em; line-height: 1.02; }
+html[data-theme^="luxe"] h2.sec-title { font-size: clamp(32px, 4.5vw, 62px); font-weight: 800; line-height: 1.3; letter-spacing: -.01em; }
+html[data-theme^="luxe"][dir="ltr"] h2.sec-title { font-weight: 700; letter-spacing: -.042em; line-height: 1.06; }
+/* the shimmer becomes a still, quiet accent gradient */
+html[data-theme^="luxe"] .gold-shimmer {
+  background: linear-gradient(180deg, var(--lx-acc-hi) 10%, var(--lx-acc) 60%, hsl(var(--lx-h) var(--lx-s) 64%) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: none !important;
+}
+html[data-theme^="luxe"] .gold { color: var(--lx-acc); }
+html[data-theme^="luxe"] .hero p.lead { color: #bdb6ac; }
+html[data-theme^="luxe"] :is(.price b, .k-val, .kpi b, .float-chip b, .stat b) { font-variant-numeric: tabular-nums; }
+html[data-theme^="luxe"][dir="ltr"] :is(.price b, .k-val) { letter-spacing: -.03em; }
+
+/* ---------------------------------------------------------------- space (~1.5x) */
+html[data-theme^="luxe"] section:not(.hero):not(#dashboard) { padding-block: 144px; }
+html[data-theme^="luxe"].d3-phone section:not(.hero):not(#dashboard) { padding-block: 104px; }
+@media (max-width: 760px) { html[data-theme^="luxe"] section:not(.hero):not(#dashboard) { padding-block: 104px; } }
+html[data-theme^="luxe"]:has(#bg3d) .sec-head { margin-bottom: 80px; }
+html[data-theme^="luxe"] .sec-head .sec-sub { color: #aaa398; max-width: 56ch; margin-inline: auto; }
+
+/* ---------------------------------------------------------------- fewer chips (de-emphasised, never removed) */
+/* eyebrows: text with a short hairline, no pill */
+html[data-theme^="luxe"] :is(.eyebrow, .badge.eyebrow) {
+  background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important;
+  color: var(--lx-acc); font-weight: 600;
+}
+html[data-theme^="luxe"] .eyebrow::before { width: 18px; height: 1px; border-radius: 0; background: currentColor; box-shadow: none; opacity: .7; }
+/* hero chips: a quiet inline list */
+html[data-theme^="luxe"] .hero .hero-chips { gap: 6px 22px; }
+html[data-theme^="luxe"] .hero .chip {
+  background: none; border-color: transparent; padding: 0; color: #8f897f; font-size: 13px; box-shadow: none;
+}
+html[data-theme^="luxe"] .hero .chip .dot { width: 4px; height: 4px; box-shadow: none; background: var(--lx-acc); opacity: .7; }
+html[data-theme^="luxe"] .hero .lead-sub { color: #77716a; font-weight: 400; }
+/* floating chips around the hero product: smaller and quieter */
+html[data-theme^="luxe"] .hero .float-chip { scale: .9; border-color: rgba(255, 255, 255, .08); }
+html[data-theme^="luxe"] .hero .chip-1 { opacity: .78; }
+html[data-theme^="luxe"] .tour-sample, html[data-theme^="luxe"] .hero-sample { border-color: rgba(255, 255, 255, .1); color: #b5aea3; background: rgba(255, 255, 255, .025); }
+html[data-theme^="luxe"] .hot-badge { font-weight: 600; letter-spacing: 0; padding: 5px 14px; box-shadow: none !important; }
+
+/* ---------------------------------------------------------------- one primary CTA per section */
+/* header and secondary actions become hairline / text buttons; the filled accent button is the section's one CTA */
+html[data-theme^="luxe"]:has(#bg3d) #header .btn-gold {
+  background: rgba(255, 255, 255, .03); color: var(--lx-acc-hi); box-shadow: inset 0 0 0 1px hsl(var(--lx-h) var(--lx-s) 80% / .28);
+}
+html[data-theme^="luxe"] .btn-ghost {
+  background: transparent; border-color: rgba(255, 255, 255, .12); color: #e3ded5;
+}
+html[data-theme^="luxe"] .hero .btn-ghost { border-color: transparent; }
+html[data-theme^="luxe"] .hero .btn-ghost::after { content: ""; display: block; height: 1px; background: currentColor; opacity: .35; margin-top: 2px; transition: opacity 480ms var(--lx-ease); }
+html[data-theme^="luxe"] .hero .btn-ghost { flex-direction: column; gap: 0; }
+
+/* ---------------------------------------------------------------- buttons: refined hover / focus */
+html[data-theme^="luxe"] .btn { transition: background-color 480ms var(--lx-ease), box-shadow 480ms var(--lx-ease), color 480ms var(--lx-ease), border-color 480ms var(--lx-ease), filter 480ms var(--lx-ease) !important; }
+html[data-theme^="luxe"] .btn:hover { transform: none !important; }
+html[data-theme^="luxe"]:has(#bg3d) .btn-gold {
+  background: linear-gradient(180deg, var(--lx-acc-hi), var(--lx-acc) 55%, hsl(var(--lx-h) var(--lx-s) 66%));
+  color: hsl(var(--lx-bh) 20% 8%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(0, 0, 0, .12), 0 1px 2px rgba(0, 0, 0, .4), 0 12px 28px -14px hsl(var(--lx-h) var(--lx-s) 60% / .55);
+}
+html[data-theme^="luxe"]:has(#bg3d) .btn-gold:hover { filter: brightness(1.05); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -1px 0 rgba(0, 0, 0, .12), 0 1px 2px rgba(0, 0, 0, .4), 0 18px 36px -14px hsl(var(--lx-h) var(--lx-s) 60% / .6); }
+html[data-theme^="luxe"] .btn-ghost:hover { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .2); }
+html[data-theme^="luxe"] .hero .btn-ghost:hover { background: transparent; }
+html[data-theme^="luxe"] .hero .btn-ghost:hover::after { opacity: .9; }
+html[data-theme^="luxe"] .btn:focus-visible { outline: 1.5px solid var(--lx-acc-hi); outline-offset: 4px; }
+
+/* ---------------------------------------------------------------- material & light */
+/* glass panels: gradient hairline, inner highlight, layered soft shadow */
+html[data-theme^="luxe"] :is(.feat-card, .price-card:not(.hot), .ai-card) {
+  border: 1px solid transparent !important;
+  background: var(--lx-fill) padding-box, var(--lx-hair) border-box !important;
+  box-shadow: var(--lx-inner), var(--lx-shadow) !important;
+}
+html[data-theme^="luxe"]:has(#bg3d) .price-card.hot {
+  background: radial-gradient(120% 55% at 50% 0%, hsl(var(--lx-h) var(--lx-s) 80% / .09), transparent 62%) padding-box,
+    linear-gradient(180deg, hsl(var(--lx-bh) 8% 11%), hsl(var(--lx-bh) 8% 6.5%)) padding-box,
+    linear-gradient(170deg, hsl(var(--lx-h) var(--lx-s) 88% / .75), hsl(var(--lx-h) var(--lx-s) 60% / .25) 40%, rgba(255, 255, 255, .05) 70%, hsl(var(--lx-h) var(--lx-s) 70% / .3)) border-box !important;
+  box-shadow: var(--lx-inner), var(--lx-shadow) !important;
+}
+html[data-theme^="luxe"]:has(#bg3d) .price-card.hot::before { opacity: .18; }
+html[data-theme^="luxe"] .price-card li::before { color: var(--lx-acc); opacity: .8; }
+html[data-theme^="luxe"] .hero .float-chip {
+  background: linear-gradient(170deg, hsl(var(--lx-bh) 8% 12% / .9), hsl(var(--lx-bh) 8% 6% / .92)) padding-box, var(--lx-hair) border-box;
+  border: 1px solid transparent; box-shadow: var(--lx-inner), var(--lx-shadow);
+}
+html[data-theme^="luxe"] .hero .v-frame { border-color: rgba(255, 255, 255, .09); box-shadow: var(--lx-inner), var(--lx-shadow); }
+html[data-theme^="luxe"] .hero-visual::after { opacity: .55; }
+
+/* hero light: one slow, soft radial that drifts as the hero scrolls away (--hp is already written by LandingDepth) */
+html[data-theme^="luxe"] .hero { isolation: isolate; }
+html[data-theme^="luxe"] .hero::before {
+  content: ""; position: absolute; inset: -10% -5% 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(42% 52% at calc(28% + var(--hp, 0) * 14%) calc(46% - var(--hp, 0) * 18%), hsl(var(--lx-h) var(--lx-s) 72% / .11), transparent 70%),
+    radial-gradient(60% 40% at 70% 10%, hsl(var(--lx-h) var(--lx-s) 85% / .04), transparent 70%);
+  opacity: calc(1 - var(--hp, 0) * .7);
+  animation: lx-breathe 14s ease-in-out infinite alternate;
+}
+html[data-theme^="luxe"][dir="ltr"] .hero::before {
+  background:
+    radial-gradient(42% 52% at calc(72% - var(--hp, 0) * 14%) calc(46% - var(--hp, 0) * 18%), hsl(var(--lx-h) var(--lx-s) 72% / .11), transparent 70%),
+    radial-gradient(60% 40% at 30% 10%, hsl(var(--lx-h) var(--lx-s) 85% / .04), transparent 70%);
+}
+@keyframes lx-breathe { from { scale: 1; } to { scale: 1.06; } }
+html[data-theme^="luxe"] .hero .v-glow { opacity: .6; }
+
+/* faint film grain over the whole page */
+html[data-theme^="luxe"] body::after {
+  content: ""; position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; opacity: .045; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+html[data-theme^="luxe"].d3-lite body::after { display: none; }
+
+/* inline svg icons drawn in gold follow the accent */
+html[data-theme^="luxe"] :is([stroke="#e9c45c"]) { stroke: var(--lx-acc); }
+html[data-theme^="luxe"] :is([fill="#e9c45c"]) { fill: var(--lx-acc); }
+html[data-theme^="luxe"] :is([fill="#f7e3a1"]) { fill: var(--lx-acc-hi); }
+html[data-theme^="luxe"] stop[stop-color="#c9942b"] { stop-color: var(--lx-acc-lo); }
+
+/* ---------------------------------------------------------------- motion: calmer, one thing at a time */
+/* section heads: the title reveals line by line (a soft top-to-bottom mask), then the sub, then the cards */
+html[data-theme^="luxe"].anim .sec-head.reveal { transition-duration: var(--lx-dur) !important; }
+html[data-theme^="luxe"].anim .sec-head.reveal h2.sec-title {
+  --lx-m: -10%;
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(var(--lx-m) - 30%), transparent var(--lx-m));
+  mask-image: linear-gradient(180deg, #000 calc(var(--lx-m) - 30%), transparent var(--lx-m));
+  transition: --lx-m 1100ms var(--lx-ease) 120ms;
+}
+html[data-theme^="luxe"].anim .sec-head.reveal.in h2.sec-title { --lx-m: 140%; }
+html[data-theme^="luxe"].anim .sec-head.reveal .sec-sub { opacity: 0; translate: 0 10px; transition: opacity var(--lx-dur) var(--lx-ease) 700ms, translate var(--lx-dur) var(--lx-ease) 700ms; }
+html[data-theme^="luxe"].anim .sec-head.reveal.in .sec-sub { opacity: 1; translate: none; }
+html[data-theme^="luxe"].anim .grid-stagger > .reveal { transition-duration: var(--lx-dur) !important; }
+/* hero title: the same line-by-line reveal on load */
+html[data-theme^="luxe"].d3 .hero h1 {
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(var(--lx-m) - 30%), transparent var(--lx-m));
+  mask-image: linear-gradient(180deg, #000 calc(var(--lx-m) - 30%), transparent var(--lx-m));
+  animation: lx-lines 1300ms var(--lx-ease) 200ms both;
+}
+@keyframes lx-lines { from { --lx-m: -10%; } to { --lx-m: 140%; } }
+html[data-theme^="luxe"] .price-card, html[data-theme^="luxe"] .feat-card { transition-duration: var(--lx-dur); }
+html[data-theme^="luxe"] .price-card:hover { transform: none; }
+html[data-theme^="luxe"] .price-card.hot:hover { transform: translateY(-10px); }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme^="luxe"] .hero::before { animation: none; }
+  html[data-theme^="luxe"] .hero h1,
+  html[data-theme^="luxe"] .sec-head h2.sec-title { -webkit-mask-image: none; mask-image: none; animation: none; transition: none; }
+  html[data-theme^="luxe"] .sec-head .sec-sub { opacity: 1 !important; translate: none !important; transition: none !important; }
+}
+html[data-theme^="luxe"].d3-off .hero h1,
+html[data-theme^="luxe"].d3-off .sec-head h2.sec-title { -webkit-mask-image: none; mask-image: none; animation: none; }

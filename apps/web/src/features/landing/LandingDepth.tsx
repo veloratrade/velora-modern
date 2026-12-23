@@ -34,6 +34,7 @@
  */
 import { useEffect } from "react";
 import { createTourScene, type TourScene } from "./tourScene";
+import { applyLandingTheme } from "./landingTheme";
 
 const STEPS = ["shell", "journal", "analytics", "coach", "security", "growth"] as const;
 const TINTS = ["gold", "sync", "gold", "ai", "vault", "growth"] as const;
@@ -131,6 +132,8 @@ function replayBars(els: Iterable<HTMLElement>, prop: "width" | "height", key: "
 export function LandingDepth() {
   useEffect(() => {
     const root = document.documentElement;
+    // luxe probe: one accent, so the WebGL light takes it in every chapter
+    const lxTint = applyLandingTheme();
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (reduce.matches) {
       root.classList.add("d3-off");
@@ -428,7 +431,7 @@ export function LandingDepth() {
       shell?.querySelectorAll<HTMLElement>("[data-thread]").forEach((el) => {
         el.classList.toggle("is-thread", step > 0 && el.matches(THREAD[step] ?? "-"));
       });
-      scene?.set({ tint: TINT_RGB[TINTS[step] ?? "gold"] ?? [233, 196, 92] });
+      scene?.set({ tint: lxTint ?? TINT_RGB[TINTS[step] ?? "gold"] ?? [233, 196, 92] });
       dots.forEach((d) => {
         const g = Number(d.dataset.go);
         d.classList.toggle("on", g === step);
