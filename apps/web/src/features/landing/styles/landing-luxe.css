@@ -195,3 +195,8 @@ html[data-theme^="luxe"]:has(#bg3d) #header .nav-cta svg { color: inherit; strok
 /* featured plan check marks follow the accent (the legacy icon is a gold data-URI) */
 html[data-theme="luxe-a"] .price-card.hot li::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8dcc9' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 4 4L19 6'/%3E%3C/svg%3E"); }
 html[data-theme="luxe-b"] .price-card.hot li::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d7dbdf' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 4 4L19 6'/%3E%3C/svg%3E"); }
+/* chart gradients (shared <defs> in Backdrop.tsx): equity line and area follow the accent; the logo mark keeps its gold */
+html[data-theme^="luxe"] #lgG stop:nth-child(odd) { stop-color: hsl(var(--lx-h) var(--lx-s) 60%); }
+html[data-theme^="luxe"] #lgG stop:nth-child(2) { stop-color: var(--lx-acc-hi); }
+html[data-theme^="luxe"] #lgArea stop { stop-color: var(--lx-acc); }
+html[data-theme="luxe-b"] #lgArea stop:first-child { stop-opacity: .42; }
