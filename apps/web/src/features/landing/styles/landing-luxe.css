@@ -188,3 +188,10 @@ html[data-theme^="luxe"] .price-card.hot:hover { transform: translateY(-10px); }
 }
 html[data-theme^="luxe"].d3-off .hero h1,
 html[data-theme^="luxe"].d3-off .sec-head h2.sec-title { -webkit-mask-image: none; mask-image: none; animation: none; }
+
+/* ---------------------------------------------------------------- fixes after review */
+html[data-theme^="luxe"]:has(#bg3d) #header .nav-cta { color: var(--lx-acc-hi) !important; }
+html[data-theme^="luxe"]:has(#bg3d) #header .nav-cta svg { color: inherit; stroke: currentColor; }
+/* featured plan check marks follow the accent (the legacy icon is a gold data-URI) */
+html[data-theme="luxe-a"] .price-card.hot li::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8dcc9' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 4 4L19 6'/%3E%3C/svg%3E"); }
+html[data-theme="luxe-b"] .price-card.hot li::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d7dbdf' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 4 4L19 6'/%3E%3C/svg%3E"); }
