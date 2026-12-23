@@ -1,34 +1,36 @@
 // GENERATED ONCE from Legacy localized/en/index.html @edede31 by /tmp/conv/convert.py,
 // then maintained by hand. Class names / structure are the visual contract (KEEP THE LOOK);
 // all copy comes from the fa/en catalogs via t()/ta(); numbers via f(); literal text via d().
-// Copy pass (2026-12-23): an honest table. Roadmap items read "Coming soon" in the VELORA
-// column, and the one row where a spreadsheet is better says so.
+// Copy pass (2026-12-23): an honest table. The VELORA column shows the version each item
+// ships in (the page is a v0.1 public beta), and the one row where a spreadsheet is better
+// says so.
 import type { LandingI18n } from "../landingI18n";
 
-type Cell = "yes" | "no" | "none" | "partial" | "soon" | "limited";
+type Cell = "yes" | "no" | "none" | "partial" | "limited" | `v${string}`;
 
 const ROWS: readonly (readonly [string, Cell, Cell, Cell])[] = [
-  ["landing.compare.row.autosync", "yes", "no", "none"],
-  ["landing.compare.row.live", "yes", "no", "no"],
-  ["landing.compare.row.analytics", "yes", "no", "partial"],
+  ["landing.compare.row.autosync", "v0.2", "no", "none"],
+  ["landing.compare.row.live", "v0.2", "no", "no"],
+  ["landing.compare.row.analytics", "v0.5", "no", "partial"],
   ["landing.compare.row.encryption", "yes", "none", "partial"],
-  ["landing.compare.row.coach", "soon", "no", "no"],
-  ["landing.compare.row.prop", "soon", "no", "no"],
-  ["landing.compare.row.mobile", "soon", "none", "partial"],
+  ["landing.compare.row.coach", "v1.0", "no", "no"],
+  ["landing.compare.row.prop", "v1.5", "no", "no"],
+  ["landing.compare.row.mobile", "v2.0", "none", "partial"],
   ["landing.compare.row.flex", "limited", "yes", "partial"],
 ];
 
 export function Compare({ l }: { l: LandingI18n }) {
-  const { t } = l;
+  const { t, d } = l;
   const cell = (c: Cell) => {
+    if (c.startsWith("v")) return <span className="cmp-soon">{d(c)}</span>;
     switch (c) {
       case "yes": return <span className="y">{"✓"}</span>;
       case "no": return <span className="n">{"✕"}</span>;
       case "none": return <span className="na">{"—"}</span>;
       case "partial": return <span className="y">{t("common.partial.84d2ff85")}</span>;
-      case "soon": return <span className="cmp-soon">{t("landing.compare.soon")}</span>;
       case "limited": return <span className="cmp-soon">{t("landing.compare.limited")}</span>;
     }
+    return null;
   };
   return (
     <>
