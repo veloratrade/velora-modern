@@ -21,6 +21,6 @@ Stills: `design/landing-v9/tools/luxe.mjs <outdir> [luxe-a|luxe-b]`; sheets: `to
 
 Harsh scores (stills): before 8.6 · A 8.9 · B 8.3. Recommendation: A.
 Worse in both: the featured price card stands out less; 1.5× spacing shows less per screen (pricing cards start
-~110px lower at 1280×800); header CTA is quieter by design. B only: the gold logo mark (kept, brand) clashes with
+~60px lower at 1280×800); header CTA is quieter by design. B only: the gold logo mark (kept, brand) clashes with
 platinum on warm black, and the page loses its identity. Not checked: film/motion capture, tablet, lite, reduced,
 sections other than hero/overview/pricing, Safari, real GPU (grain and light under SwiftShader only).
