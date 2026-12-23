@@ -3,6 +3,7 @@ import { AiChat } from "./AiChat";
 import { HowModals } from "./HowModals";
 import { LandingRuntime } from "./LandingRuntime";
 import { LandingDepth } from "./LandingDepth";
+import { ExploreRuntime } from "./ExploreRuntime";
 import { ProductGallery } from "./ProductGallery";
 import type { LandingI18n } from "./landingI18n";
 import { Backdrop } from "./sections/Backdrop";
@@ -11,6 +12,7 @@ import { Hero } from "./sections/Hero";
 import { Stats } from "./sections/Stats";
 import { Marquee } from "./sections/Marquee";
 import { DashboardPreview } from "./sections/DashboardPreview";
+import { Explore } from "./sections/Explore";
 import { Features } from "./sections/Features";
 import { AiCoach } from "./sections/AiCoach";
 import { HowItWorks } from "./sections/HowItWorks";
@@ -45,6 +47,7 @@ export function LandingPage({ locale: _locale, l }: { locale: Locale; l: Landing
       <Stats l={l} />
       <Marquee l={l} />
       <DashboardPreview l={l} />
+      <Explore l={l} />
       <Features l={l} />
       {/* AiCoach server shell + AiChat client island inside it */}
       <AiCoach l={l} />
@@ -63,6 +66,7 @@ export function LandingPage({ locale: _locale, l }: { locale: Locale; l: Landing
       <HowModals copy={how} />
       <LandingRuntime />
       <LandingDepth />
+      <ExploreRuntime />
     </>
   );
 }

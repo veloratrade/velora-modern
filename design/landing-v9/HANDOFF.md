@@ -244,6 +244,57 @@ The tour now tells one sample week and is **scrubbed by scroll** (no timers, no 
   scrolled at reading pace, then a reverse pass back to Friday and forward again), `tools/recphone.mjs` (phone film).
 - Previews: `previews/preview-v12/`.
 
+## Explorable 3D section, "configurator" (branch `design/landing-copy-pass`, 2026-12-24)
+
+Owner's model: three products on a showroom floor; click one, the camera goes inside, every part is clickable;
+exit, the door closes, pick the next. Mouse, keyboard and touch; real 3D on the phone too.
+
+- Placement: new `<section id="explore">` right after the scroll story (`#dashboard`). The scroll story is unchanged
+  on desktop and on the phone (the phone keeps its static stacked tour above this section).
+- Files: `sections/Explore.tsx` (server markup, all copy from the catalogs), `ExploreRuntime.tsx` (client island,
+  mounted after `LandingDepth`), `styles/landing-explore.css` (loaded last in `src/app/layout.tsx`). New keys
+  `landing.explore.*` in `messages/{fa,en}/landing-interactive.json`.
+- Modules are the real UI classes (`.db-panel`, `.tl-row`, `.tl-tag`, `.xg-panel`, `.ai-insight`, `.psy-bars`,
+  `.thread-vault`, `.tv-cipher`, `.db-pill`), not screenshots or models. The hotspot **is** the UI element (a `<button>`
+  wrapping the row/card), marked with a small pulsing pin while inside:
+  - Journal: XAUUSD row → trade detail (entry 4,312.40 / exit 4,317.10 / stop 4,308.40 / target 1.5R 4,318.40 /
+    0.50 lot / +$235 · 1.2R, «خروج زود»); sync card (MT4/MT5, investor password, read-only); average-exit gauge
+    0.8R vs 1.5R. Also shows the week's net +$407 (sum of the five sample rows) and "4 of 5 winners".
+  - Coach: the three same-pattern trades (Wed/Thu/Fri at 0.7R/0.6R/0.7R → average of the four winners stays 0.8R with
+    Monday's 1.2R); the coach card (existing coach copy); next-week gauge 1.3R. Also the psychology bars.
+  - Security: lock / AES-256-GCM; investor password (read-only pill); revoke access; a read/trade/withdraw
+    permissions list (✓ ✗ ✗, from the read-only copy).
+  All numbers are the same sample week as the tour and sit under the «دادهٔ نمونه» chip.
+- Geometry (one transform on `.xp-world` is the camera): modules stand on a ring around a pivot in front of the middle
+  one, `translateZ(R) rotateY(θi) translateZ(-R)`; the world is `translateZ(-d) rotateX(rx) rotateY(oy) translateZ(R)
+  rotateY(ry) translateZ(-R)`. Inside = `d=rx=oy=0, ry=-θi`, which composes to the identity, so the module is at 1:1
+  with crisp, selectable text. Overview distance is fitted by projecting the outer edges with perspective
+  (`halfW()` binary search, 46% of the view width). Perspective 1600px (CSS and `P` must match).
+- Motion (rAF, transform/opacity only, no scroll handling): enter 880 ms (camera 0–72% on `--pro-ease`/in-out, glass
+  door swings open 48–100% on its inline-start hinge); exit 860 ms (door closes 0–46%, camera pulls back 22–100%).
+  Desktop drag orbits within ±22° yaw / 2–16° pitch with a spring; phone swipe turns the ring and snaps (a flick moves
+  one). `touch-action: pan-y`, so vertical swipes still scroll the page.
+- Inside: Exit button (44px), Esc (closes the card first, then exits), browser back (`history.pushState` on enter,
+  `popstate` exits; Exit calls `history.back()`). Detail cards open in place next to their hotspot (desktop) or as a
+  bottom sheet (phone); other hotspots dim. Focus moves into the module / card / back to the hotspot only on keyboard
+  activation; `inert` keeps the closed modules' hotspots out of the tab order; `aria-expanded`/`aria-controls`.
+- Phone (<640px view): full-bleed ring, front module ~70% wide, neighbours dimmed and peeking; swipe or the three
+  44px dots; tap the front module to enter, a side one to bring it forward; inside, the module scrolls if needed.
+- Reduced motion: no fly, no orbit, no hover lift, no pulse; a 320 ms opacity cross-fade between overview and inside.
+  Lite (`html.d3-lite`): no orbit drag, the door fades instead of swinging; hint says "click".
+- CSP note: the page CSP blocks inline `style=""` attributes, so bar widths are `data-w` and set by the island.
+- QA hook: `window.__velExplore.enter(i) / exit() / turnTo(i) / state()`.
+- Tools: `tools/xshot.mjs <out> <desk|d1440|en|phone|reduced|lite|tablet> [base]` (stills; `STEPS=journal,coach,security`
+  enters each, clicks every hotspot, Esc out) and `tools/xrec.mjs <out> <desk|phone> [base]` (deterministic film,
+  virtual clock + begin-frame; synthetic PointerEvents and a drawn cursor/finger).
+- Previews `previews/preview-v13/`: `explore-desktop.mp4` (1280×800, 30 fps: orbit, enter Journal, trade + gauge
+  cards, exit, enter Coach, coach card, exit), `explore-phone.mp4` (390×844: two swipes, tap in, tap hotspot, close,
+  exit), stills `explore-fa-overview.jpg`, `explore-fa-journal-detail.jpg`, `explore-en-overview.jpg`,
+  `explore-phone-overview.jpg`, `explore-phone-inside.jpg`, `explore-reduced.jpg`.
+- Debts: overview modules are small (each ~1/4 of the width) because three wide panels sit side by side; the arc
+  leaves empty floor above/below. Real-device touch (iOS Safari momentum, back-swipe gesture vs. our popstate),
+  Safari `preserve-3d` + `backface-visibility` on the door, and 60 fps on a real GPU are untested (SwiftShader only).
+
 ## How to run, build and test
 
 ```sh
@@ -268,6 +319,7 @@ cd apps/web && npx tsx --test $(find . -name "*.test.ts" -not -path "*/node_modu
 | `shot4.mjs <outdir> <mode> [base]` | Stills plus layout checks. Modes: `desk`, `hero`, `en`, `tablet` (1024), `tabletp` (820), `phone`, `reduced`, `lite`. `ONLY=regex` filters the shots. It prints focus/caption/rail overlap and `fill` (share of the screen) per chapter. |
 | `rec5.mjs <outdir> [base] [w] [h]` | Deterministic recording: virtual clock plus Chromium begin-frame control, one JPEG per 1/30 s, including the hero snap. Encode with `ffmpeg -framerate 30 -i <outdir>/f%04d.jpg -c:v libx264 -pix_fmt yuv420p -crf 26 -movflags +faststart scroll-tour.mp4` and keep it ≤ 8 MB. |
 | `sec.mjs <outdir> [prefix] [base] [w] [h]` | Stills of the sections below the tour (features, ai, how, security, pricing, compare, faq, roadmap, cta, footer). Filter with `IDS=a,b`. |
+| `xshot.mjs` / `xrec.mjs` | Explore section stills / film (see the Explore section above). |
 | `trail.mjs [base]` | Probe for light-trail pixels over the focused panel's text during each chapter move. `N` (frames per move, default 36) and `STEP` (pixel stride, default 2); `N=36 STEP=3` takes about 6 minutes on SwiftShader. Also reports how many frames had any trail drawn (control). |
 
 ## Previews (round 3)
