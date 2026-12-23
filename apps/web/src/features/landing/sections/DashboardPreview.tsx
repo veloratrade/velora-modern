@@ -9,6 +9,16 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
   const { t, ta, d, f } = l;
   // the story's sample trade (the first journal row): it travels through all five chapters
   const trade = f("currency", "235", {"maximumFractionDigits":0,"signDisplay":"always"}, "USD");
+  // the sample week (scroll-scrubbed story): Monday's trade, then Tuesday to Friday. Four winners; every winner
+  // closed before its 1.5R target (average exit 0.8R); Wednesday to Friday are the three in a row the coach names.
+  const early = { k: "landing.story.tag.early", early: true };
+  const rows: { sym: string; time: string; pnl: string; up: boolean; pattern?: boolean; tags: { k: string; bad?: boolean; early?: boolean }[] }[] = [
+    { sym: "common.xauusd.buy.99fd3f2e", time: "09:42", pnl: "235", up: true, tags: [{ k: "FVG" }, early] },
+    { sym: "common.eurusd.sell.e06773a4", time: "11:07", pnl: "-84", up: false, tags: [{ k: "common.news.bba91630" }, { k: "common.revenge.15fd530d", bad: true }] },
+    { sym: "common.gbpjpy.buy.dc98793b", time: "14:30", pnl: "112", up: true, pattern: true, tags: [{ k: "common.breakout.996966cf" }, early] },
+    { sym: "common.us30.sell.61d269c4", time: "16:55", pnl: "48", up: true, pattern: true, tags: [{ k: "common.liquidity.24b3f592" }, early] },
+    { sym: "common.xauusd.buy.99fd3f2e", time: "19:12", pnl: "96", up: true, pattern: true, tags: [early] },
+  ];
   return (
     <>
       <section className="sec-pt-30" id="dashboard">
@@ -41,11 +51,6 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
           <div className="tour-cam" data-tour-cam="">
           <div className="db-shell" data-layer="shell">
             <i className="tour-slab" aria-hidden="true"><i /><i /><i /></i>
-            <div className="tour-trade" aria-hidden="true">
-              <i className="tt-dot" />
-              <b>{t("common.xauusd.buy.99fd3f2e")}</b>
-              <span className="tt-pnl">{trade}</span>
-            </div>
             {" "}
             <div className="db-chrome">
               {" "}
@@ -271,10 +276,6 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
                         <circle className="eq-ring" cx="610" cy="26" r="9" />
                         <circle className="eq-dot" cx="610" cy="26" r="4" />
                       </svg>
-                      <span className="thread-tag eq-tag" data-thread="analytics">
-                        <small>{t("landing.tour.thread.newest")}</small>
-                        <b>{trade}</b>
-                      </span>
                       {" "}
                     </div>
                     {" "}
@@ -301,11 +302,6 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
                           <span>{t("common.in.the.last.3.trades.early.profit.3df14bce")}</span>
                         </span>
                         {" "}
-                      </div>
-                      <div className="thread-ref" data-thread="coach">
-                        <span className="thread-ref-label">{t("landing.tour.thread.coach")}</span>
-                        <b>{t("common.xauusd.buy.99fd3f2e")}</b>
-                        <span className="thread-ref-pnl">{trade}</span>
                       </div>
                       {" "}
                       <div className="psy-bars">
@@ -358,81 +354,50 @@ export function DashboardPreview({ l }: { l: LandingI18n }) {
                       {" "}
                       <div className="p-head">
                         <b>{t("common.journal.timeline.5ff74157")}</b>
-                        <span className="p-sub">{t("common.today.5.trades.fa686ee7")}</span>
+                        <span className="p-sub">{t("landing.week.journal.sub")}</span>
                       </div>
                       {" "}
                       <div className="tl-list">
-                        {" "}
-                        <div className="tl-row" data-thread="journal">
-                          <span className="tl-dot up" />
-                          <div className="tl-mid">
-                            <b>{t("common.xauusd.buy.99fd3f2e")}</b>
-                            <span data-format="time">{f("time", "09:42", undefined)}</span>
-                            <span className="thread-badge">{t("landing.tour.thread.synced")}</span>
+                        {rows.map((r, i) => (
+                          <div className="tl-row" data-row={i + 1} data-pattern={r.pattern ? "" : undefined} data-thread={i === 0 ? "journal" : undefined} key={r.time}>
+                            <span className={`tl-dot ${r.up ? "up" : "dn"}`} />
+                            <div className="tl-mid">
+                              <b>{t(r.sym)}</b>
+                              <span className="tl-when">{t(`landing.week.d${i + 1}`)}{" "}<span data-format="time">{f("time", r.time, undefined)}</span></span>
+                              {i === 0 ? <span className="thread-badge">{t("landing.tour.thread.synced")}</span> : null}
+                            </div>
+                            <div className="tl-tags">
+                              {r.tags.map((g) => (
+                                <span className={`tl-tag${g.bad ? " bad" : ""}${g.early ? " tl-early" : ""}`} key={g.k}>{g.k === "FVG" ? "FVG" : t(g.k)}</span>
+                              ))}
+                            </div>
+                            <span className={`tl-pnl ${r.up ? "up" : "dn"}`} data-format="currency">{f("currency", r.pnl, r.up ? { maximumFractionDigits: 0, signDisplay: "always" } : { maximumFractionDigits: 0 }, "USD")}</span>
                           </div>
-                          <div className="tl-tags">
-                            <span className="tl-tag">
-                              {"FVG"}
-                            </span>
-                            <span className="tl-tag">{t("landing.story.tag.early")}</span>
-                          </div>
-                          <span className="tl-pnl up" data-format="currency">{f("currency", "235", {"maximumFractionDigits":0,"signDisplay":"always"}, "USD")}</span>
-                        </div>
-                        {" "}
-                        <div className="tl-row">
-                          <span className="tl-dot dn" />
-                          <div className="tl-mid">
-                            <b>{t("common.eurusd.sell.e06773a4")}</b>
-                            <span data-format="time">{f("time", "11:07", undefined)}</span>
-                          </div>
-                          <div className="tl-tags">
-                            <span className="tl-tag">{t("common.news.bba91630")}</span>
-                            <span className="tl-tag bad">{t("common.revenge.15fd530d")}</span>
-                          </div>
-                          <span className="tl-pnl dn" data-format="currency">{f("currency", "-84", {"maximumFractionDigits":0}, "USD")}</span>
-                        </div>
-                        {" "}
-                        <div className="tl-row">
-                          <span className="tl-dot up" />
-                          <div className="tl-mid">
-                            <b>{t("common.gbpjpy.buy.dc98793b")}</b>
-                            <span data-format="time">{f("time", "14:30", undefined)}</span>
-                          </div>
-                          <div className="tl-tags">
-                            <span className="tl-tag">{t("common.breakout.996966cf")}</span>
-                            <span className="tl-tag">{t("common.discipline.598e4e4b")}</span>
-                          </div>
-                          <span className="tl-pnl up" data-format="currency">{f("currency", "112", {"maximumFractionDigits":0,"signDisplay":"always"}, "USD")}</span>
-                        </div>
-                        {" "}
-                        <div className="tl-row">
-                          <span className="tl-dot up" />
-                          <div className="tl-mid">
-                            <b>{t("common.us30.sell.61d269c4")}</b>
-                            <span data-format="time">{f("time", "16:55", undefined)}</span>
-                          </div>
-                          <div className="tl-tags">
-                            <span className="tl-tag">{t("common.liquidity.24b3f592")}</span>
-                          </div>
-                          <span className="tl-pnl up" data-format="currency">{f("currency", "48", {"maximumFractionDigits":0,"signDisplay":"always"}, "USD")}</span>
-                        </div>
-                        {" "}
-                        <div className="tl-row">
-                          <span className="tl-dot dn" />
-                          <div className="tl-mid">
-                            <b>{t("common.xauusd.buy.99fd3f2e")}</b>
-                            <span data-format="time">{f("time", "19:12", undefined)}</span>
-                          </div>
-                          <div className="tl-tags">
-                            <span className="tl-tag bad">{t("common.overtrade.f8769d69")}</span>
-                          </div>
-                          <span className="tl-pnl dn" data-format="currency">{f("currency", "-140", {"maximumFractionDigits":0}, "USD")}</span>
-                        </div>
-                        {" "}
+                        ))}
                       </div>
                       {" "}
                     </div>
                     {" "}
+                    <div className="db-panel xg-panel" data-layer="exit" data-focus-target="exit">
+                      <div className="p-head">
+                        <b>{t("landing.week.exit.title")}</b>
+                        <span className="p-sub">{t("landing.week.exit.sub")}</span>
+                      </div>
+                      <div className="xg">
+                        {[{ wk: 1, label: "landing.week.w1", to: "0.8", w: 40 }, { wk: 2, label: "landing.tour.ch5.label", to: "1.3", w: 65 }].map((g) => (
+                          <div className="psy-row xg-row" data-week={g.wk} key={g.wk}>
+                            <div className="psy-top">
+                              <b>{t(g.label)}</b>
+                              <span className="xg-val"><bdi dir="ltr"><span className="xg-n" data-to={g.to}>{g.to}</span>{"R"}</bdi></span>
+                            </div>
+                            <div className="xg-bar">
+                              <div className="psy-track xg-track"><i data-w={g.w} /></div>
+                              <span className="xg-target" aria-hidden="true"><i /><span>{t("landing.week.exit.target")}{" "}<bdi dir="ltr">{"1.5R"}</bdi></span></span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                   {" "}
                   <div className="db-panel wide" data-layer="growth" data-focus-target="growth">

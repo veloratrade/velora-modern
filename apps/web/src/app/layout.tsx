@@ -9,6 +9,7 @@ import "../features/landing/styles/landing-3d.css";
 import "../features/landing/styles/landing-premium.css";
 import "../features/landing/styles/landing-story.css";
 import "../features/landing/styles/landing-pro.css";
+import "../features/landing/styles/landing-scrub.css";
 import "../features/auth/styles/auth.css";
 import "../features/content/styles/content.css"; // AC-32: legal/blog/checkout + shared stat/table styles
 import { SessionProvider } from "../lib/auth/session";

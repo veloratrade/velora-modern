@@ -2,7 +2,7 @@
   "locale": "fa",
   "version": "2026.08.30.2",
   "feature": "landing-interactive",
-  "provenance": "Moved from hard-coded copy in Legacy public/assets/velora-how-modals.js (v2026.08.13.3) and velora-product-gallery.js (v20260813.2) @edede31. Keys under landing.how.close are new: Legacy rendered the Persian word for close in BOTH locales (EN defect, F-04 class). Keys under landing.tour.* are new (2026-12-22, 3D product tour on branch design/landing-ui-3d). Keys landing.tour.thread.*, landing.tour.chart.average and landing.nav.more are new (2026-12-22, story pass: one sample trade through the tour; the monthly chart's average line label, formerly a hard-coded Latin CSS string; header 'more' menu).",
+  "provenance": "Moved from hard-coded copy in Legacy public/assets/velora-how-modals.js (v2026.08.13.3) and velora-product-gallery.js (v20260813.2) @edede31. Keys under landing.how.close are new: Legacy rendered the Persian word for close in BOTH locales (EN defect, F-04 class). Keys under landing.tour.* are new (2026-12-22, 3D product tour on branch design/landing-ui-3d). Keys landing.tour.thread.*, landing.tour.chart.average and landing.nav.more are new (2026-12-22, story pass: one sample trade through the tour; the monthly chart's average line label, formerly a hard-coded Latin CSS string; header 'more' menu). Keys landing.week.* are new (2026-12-23, scroll-scrubbed sample week: weekday names on the journal rows, the journal subtitle, and the average-exit gauge).",
   "messages": {
     "landing.how.close": "بستن",
     "landing.how.connect.kicker": "گام اول / اتصال امن",
@@ -74,6 +74,16 @@
     "landing.tour.thread.encrypting": "در حال رمزنگاری",
     "landing.tour.thread.encrypted": "رمزنگاری‌شده",
     "landing.tour.thread.month": "این ماه",
-    "landing.tour.chart.average": "میانگین"
+    "landing.tour.chart.average": "میانگین",
+    "landing.week.d1": "دوشنبه",
+    "landing.week.d2": "سه‌شنبه",
+    "landing.week.d3": "چهارشنبه",
+    "landing.week.d4": "پنجشنبه",
+    "landing.week.d5": "جمعه",
+    "landing.week.journal.sub": "این هفته · 5 معامله",
+    "landing.week.exit.title": "میانگین خروج",
+    "landing.week.exit.sub": "معاملات سودده، بر حسب R",
+    "landing.week.exit.target": "هدف",
+    "landing.week.w1": "این هفته"
   }
 }

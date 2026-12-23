@@ -1,0 +1,84 @@
+/* =====================================================================================================
+   Scroll-scrubbed sample week (2026-12-23, branch design/landing-copy-pass). Loaded last; overrides only.
+
+   LandingDepth's scrub(u) writes transform / opacity (inline) on the week's real dashboard elements as a pure
+   function of scroll position, so the story plays forward and backward with the scroll and never on a timer.
+   This file:
+     - turns off every time-based transition / keyframe those elements had in the tour (they would lag or
+       fight the scrub);
+     - styles the new average-exit gauge (static final state everywhere; scrubbed in the tour);
+     - moves the day rail to the top of the pinned stage and shortens the pinned length to 4 viewport heights.
+   Static states (phone, prefers-reduced-motion, no JS) never get inline styles, so they show the finished week.
+   ===================================================================================================== */
+
+/* ---------- the average-exit gauge (all modes): two weeks side by side against the same 1.5R target ---------- */
+.xg-panel .xg { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 10px; }
+.xg-panel .xg-row .psy-top { align-items: baseline; margin-bottom: 10px; }
+.xg-panel .xg-val {
+  font-family: 'Geist', 'Estedad', sans-serif; font-size: 24px; line-height: 1; font-weight: 600; color: var(--gold3, #e9c45c);
+  font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; letter-spacing: -.01em;
+}
+.xg-panel .xg-val bdi { unicode-bidi: isolate; direction: ltr; }
+.xg-panel .xg-row[data-week="2"] .xg-val { color: var(--vl-up, #3fdc95); }
+.xg-panel .xg-bar { position: relative; padding-bottom: 24px; }
+.xg-panel .xg-track { height: 8px; }
+.xg-panel .xg-row[data-week="2"] .xg-track i { background: linear-gradient(90deg, #2fbf80, #7fe6b5); }
+html[dir="rtl"] .xg-panel .xg-row[data-week="2"] .xg-track i { background: linear-gradient(270deg, #2fbf80, #7fe6b5); }
+/* the fixed 1.5R target: a dashed tick across the track at 75% of a 0–2R scale, labelled under it */
+.xg-panel .xg-target {
+  position: absolute; top: -6px; inset-inline-start: 75%; translate: 50% 0; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  font-size: 10.5px; font-weight: 600; color: #cdbf95; white-space: nowrap;
+}
+html[dir="ltr"] .xg-panel .xg-target { translate: -50% 0; }
+.xg-panel .xg-target i { display: block; height: 20px; width: 0; border-inline-start: 1px dashed rgba(249, 230, 168, .75); }
+.xg-panel .xg-target bdi { font-family: 'Geist', 'Estedad', sans-serif; font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
+.tl-mid .tl-when { white-space: nowrap; }
+/* tags stay on one line beside the trade (the sync badge used to push «خروج زود» under «FVG») */
+html.d3:not(.d3-phone) .tour .tl-row .tl-mid { flex: 1 1 auto; min-width: 0; }
+html.d3:not(.d3-phone) .tour .tl-row .tl-tags { flex: 0 0 auto; flex-wrap: nowrap; }
+
+/* ---------- pinned length and the day rail ---------- */
+html.d3:not(.d3-phone) .tour { height: 500vh; } /* 4 viewport heights of pinned scroll */
+html.d3:not(.d3-phone) .tour-rail { top: 76px; bottom: auto; }
+html.d3:not(.d3-phone) .tour [data-layer="exit"] { --z: 2.8; }
+/* chapter 05 frames the gauges and the monthly chart together: a shorter chart keeps both large */
+html.d3:not(.d3-phone):not(.d3-tablet) .tour .cons-bars { --cbh: 320px; height: var(--cbh) !important; }
+html.d3:not(.d3-phone):not(.d3-tablet) .tour .cons-bars::before { top: calc(24px + (var(--cbh) - 24px) * .46) !important; }
+
+/* ---------- captions: opacity / transform come from the scroll, never from a transition ---------- */
+html.d3:not(.d3-phone) .tour-cap { transition: none; will-change: opacity, transform; }
+html.d3:not(.d3-phone) .tour-cap .tour-cap-line,
+html.d3:not(.d3-phone) .tour-cap .tour-cap-ghost,
+html.d3:not(.d3-phone) .tour-cap.on .tour-cap-line,
+html.d3:not(.d3-phone) .tour-cap.on .tour-cap-ghost { opacity: 1; translate: none; clip-path: none; transition: none; }
+
+/* ---------- the week's moving parts: no transitions, no keyframes inside the tour ---------- */
+html.d3:not(.d3-phone) .tour :is(.tl-row, .tl-tag, .thread-badge, .xg-row, .xg-track i, .xg-target, .ai-insight, .sec-item, .sec-item svg, .cb-add, .cb-tag, .tv-shackle) {
+  transition: none !important; animation: none !important;
+}
+html.d3:not(.d3-phone) .tour :is(.thread-vault, .tv-state-run, .tv-state-done, .ai-insight > span, .ai-insight > svg) { animation: none !important; }
+html.d3:not(.d3-phone) .tour .tl-row { position: relative; will-change: transform, opacity; }
+/* rows are opaque cards in the tour: the Monday row flies over the journal header and must occlude it cleanly
+   (a translucent row read as text over text) */
+html.d3:not(.d3-phone) .tour .tl-row { background: linear-gradient(90deg, #171922, #13151d); }
+html.d3:not(.d3-phone) .tour .tl-early { transform-origin: 50% 50%; }
+html.d3:not(.d3-phone) .tour .thread-badge { transform-origin: 50% 50%; }
+/* highlight: Monday's row as it lands, then the coach's three same-pattern rows (opacity from the scroll) */
+html.d3:not(.d3-phone) .tour .tl-row::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+  border: 1px solid rgba(249, 230, 168, .5); background: linear-gradient(90deg, rgba(233, 196, 92, .1), rgba(233, 196, 92, .03));
+  opacity: var(--hl, 0); animation: none !important;
+}
+html.d3:not(.d3-phone) .tour .tl-row[data-pattern] .tl-early { box-shadow: 0 0 0 1px rgba(249, 230, 168, calc(var(--hl, 0) * .45)); }
+/* gauges fill with scaleX from the start edge */
+html.d3:not(.d3-phone) .tour .xg-track i { width: 100% !important; transform-origin: right center; transform: scaleX(0); }
+html[dir="ltr"].d3:not(.d3-phone) .tour .xg-track i { transform-origin: left center; }
+/* the coach card opens upward from the journal it talks about */
+html.d3:not(.d3-phone) .tour .ai-insight { transform-origin: 50% 100%; }
+html.d3:not(.d3-phone) .tour .ai-insight > span { clip-path: none !important; }
+/* this month's bar cap: grows from the bar top; restored to its real height (the old replay collapsed it) */
+html.d3:not(.d3-phone) .tour .cons-bars .cb .cb-add { height: 7%; min-height: 6px; transform-origin: 50% 100%; }
+html.d3:not(.d3-phone) .tour .cb-add .cb-tag { opacity: 1; }
+/* the vault's lock: no blinking, no timed lock animation (the scroll closes it) */
+html.d3:not(.d3-phone) .tour .thread-vault:not(.tv-done) .tv-state-run { opacity: 1; }

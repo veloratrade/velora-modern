@@ -2,7 +2,7 @@
   "locale": "en",
   "version": "2026.08.30.2",
   "feature": "landing-interactive",
-  "provenance": "Moved from hard-coded copy in Legacy public/assets/velora-how-modals.js (v2026.08.13.3) and velora-product-gallery.js (v20260813.2) @edede31. Keys under landing.how.close are new: Legacy rendered the Persian word for close in BOTH locales (EN defect, F-04 class). Keys under landing.tour.* are new (2026-12-22, 3D product tour on branch design/landing-ui-3d). Keys landing.tour.thread.*, landing.tour.chart.average and landing.nav.more are new (2026-12-22, story pass: one sample trade through the tour; the monthly chart's average line label, formerly a hard-coded Latin CSS string; header 'more' menu).",
+  "provenance": "Moved from hard-coded copy in Legacy public/assets/velora-how-modals.js (v2026.08.13.3) and velora-product-gallery.js (v20260813.2) @edede31. Keys under landing.how.close are new: Legacy rendered the Persian word for close in BOTH locales (EN defect, F-04 class). Keys under landing.tour.* are new (2026-12-22, 3D product tour on branch design/landing-ui-3d). Keys landing.tour.thread.*, landing.tour.chart.average and landing.nav.more are new (2026-12-22, story pass: one sample trade through the tour; the monthly chart's average line label, formerly a hard-coded Latin CSS string; header 'more' menu). Keys landing.week.* are new (2026-12-23, scroll-scrubbed sample week: weekday names on the journal rows, the journal subtitle, and the average-exit gauge).",
   "messages": {
     "landing.how.close": "Close",
     "landing.how.connect.kicker": "STEP 01 / SECURE CONNECTION",
@@ -74,6 +74,16 @@
     "landing.tour.thread.encrypting": "Encrypting",
     "landing.tour.thread.encrypted": "Encrypted",
     "landing.tour.thread.month": "This month",
-    "landing.tour.chart.average": "Average"
+    "landing.tour.chart.average": "Average",
+    "landing.week.d1": "Mon",
+    "landing.week.d2": "Tue",
+    "landing.week.d3": "Wed",
+    "landing.week.d4": "Thu",
+    "landing.week.d5": "Fri",
+    "landing.week.journal.sub": "This week · 5 trades",
+    "landing.week.exit.title": "Average exit",
+    "landing.week.exit.sub": "Winning trades, in R",
+    "landing.week.exit.target": "Target",
+    "landing.week.w1": "This week"
   }
 }

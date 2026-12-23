@@ -20,8 +20,8 @@
  *                      of focus. Captions (.tour-cap) cross-fade with a staggered reveal.
  *
  * Story pass (2026-12-22):
- *   one trade          the sample XAUUSD +$235 trade ([data-thread] anchors) travels through all five
- *                      chapters: a glass token (.tour-trade) flies between its anchors inside the camera
+ *   one trade          (superseded 2026-12-23 by the scrubbed week below; the travelling token is gone)
+ *                      the sample XAUUSD +$235 trade used to fly between anchors inside the camera
  *                      space, a light trail follows it (.tour-trail, 2D canvas), and each chapter replays
  *                      its part (synced row, newest equity point, coach review, field encryption, month bar).
  *   light              .tour-gl: a small WebGL layer behind the panels (haze, beam, floor glow, particles),
@@ -31,20 +31,39 @@
  *                      velora.fx) overrides the detection for QA and capture.
  *   hero               the exploded → assembled snap is pure CSS (landing-3d.css); this island only adds
  *                      the thin light lines (.d3-wires) between each layer and the base plane.
+ *
+ * Scroll-scrubbed week (2026-12-23, branch design/landing-copy-pass):
+ *   The tour is one sample week (Monday's trade → Friday's average exit 0.8R vs a 1.5R target → the coach names
+ *   the pattern → security → next week 1.3R). Scroll position alone drives it: `scrub(u)` maps the tour's progress
+ *   to every moving part (the Monday row's flight into the journal, the remaining days, the exit gauges and their
+ *   counters, the coach card, the vault, the captions and the rail). No timers and no CSS keyframes, so it is
+ *   exactly reversible when scrolling back. Only transform and opacity change (plus the gauges' numbers and the
+ *   vault's cipher text); nothing locks or snaps the scroll. Each chapter spends its first MOVE share of the scroll
+ *   on the camera move and the rest on its own story beat.
  */
 import { useEffect } from "react";
 import { createTourScene, type TourScene } from "./tourScene";
 
-const STEPS = ["shell", "journal", "analytics", "coach", "security", "growth"] as const;
+const STEPS = ["shell", "monday", "friday", "coach", "security", "next"] as const;
+/** the layers each step brings into focus (and frames) */
+const FOCUS: Record<string, string[]> = {
+  shell: [], monday: ["journal"], friday: ["journal", "exit"], coach: ["coach", "journal"], security: ["security"], next: ["exit", "growth"],
+};
+/** a tighter frame than the whole focused layer: Monday is a close-up on the top of the journal (its first rows) */
+const FRAME: Record<string, string> = {
+  monday: '[data-layer="journal"] > .p-head, [data-layer="journal"] .tl-row[data-row="1"], [data-layer="journal"] .tl-row[data-row="3"]',
+};
+/** share of each chapter's scroll spent on the camera move; the rest scrubs the chapter's story beat */
+const MOVE = 0.34;
+/** share of the whole tour scroll that the five chapters use (the rest holds the last one) */
+const SPAN = 0.97;
 const TINTS = ["gold", "sync", "gold", "ai", "vault", "growth"] as const;
 /** must match the stage `perspective` and the layers' --z in landing-premium.css */
 const PERSPECTIVE = 1800;
-const LAYER_Z: Record<string, number> = { journal: 3.2, analytics: 1.9, coach: 2.6, security: 4, growth: 1.2 };
+const LAYER_Z: Record<string, number> = { journal: 3.2, exit: 2.8, analytics: 1.9, coach: 2.6, security: 4, growth: 1.2 };
 const TINT_RGB: Record<string, [number, number, number]> = {
   gold: [233, 196, 92], sync: [72, 214, 160], ai: [158, 140, 255], vault: [104, 176, 255], growth: [247, 190, 96],
 };
-/** where the story's trade sits in each step (step 0: the live-sync pill it arrives through) */
-const THREAD = [".db-live", '[data-thread="journal"]', '[data-thread="analytics"]', '[data-thread="coach"]', '[data-thread="security"]', '[data-thread="growth"]'];
 const CIPHER = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz0123456789+/=";
 
 /** Lift of a focused layer toward the viewer (must match landing-premium.css .is-focus / .tour-sec). */
@@ -73,6 +92,12 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /** easeInOutCubic: a camera move that starts and lands softly */
 const ease = (v: number) => { const t = clamp(v); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+/** easeOutCubic: story beats that arrive and settle */
+const out3 = (v: number) => 1 - Math.pow(1 - clamp(v), 3);
+/** progress of a beat that runs from a to b inside a chapter's own 0..1 */
+const beat = (c: number, a: number, b: number) => clamp((c - a) / (b - a));
+/** deterministic "random" cipher character: the same scroll position always shows the same text */
+const cipherAt = (seed: number) => CIPHER[Math.abs(Math.floor(Math.sin(seed * 12.9898) * 43758.5453)) % CIPHER.length]!;
 
 /** Offset of el inside ancestor, from layout boxes (ignores transforms, so it is stable). */
 function offsetIn(el: HTMLElement, ancestor: HTMLElement) {
@@ -83,49 +108,6 @@ function offsetIn(el: HTMLElement, ancestor: HTMLElement) {
     n = n.offsetParent as HTMLElement | null;
   }
   return { x, y, w: el.offsetWidth, h: el.offsetHeight };
-}
-
-/** Re-count the number inside a text node run ("78", "86%", "1.82", "+$235") up from zero. */
-function countUp(el: HTMLElement, ms = 1100) {
-  const src = el.dataset.d3Text ?? el.textContent ?? "";
-  el.dataset.d3Text = src;
-  const m = src.match(/(\d+(?:[.,]\d+)?)/);
-  if (!m) return;
-  const raw = m[1]!;
-  const dec = raw.includes(".") ? raw.split(".")[1]!.length : 0;
-  const target = parseFloat(raw.replace(",", ""));
-  // walk text nodes so isolation spans (<bdi>, .v-latn-num) are kept intact
-  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  let node: Text | null = null;
-  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-    if ((n.textContent ?? "").includes(raw)) { node = n as Text; break; }
-  }
-  if (!node) return;
-  const tn = node;
-  const full = tn.textContent ?? "";
-  const at = full.indexOf(raw);
-  const t0 = performance.now();
-  const step = (now: number) => {
-    const k = clamp((now - t0) / ms);
-    const e = 1 - Math.pow(1 - k, 3);
-    const v = (target * e).toFixed(dec);
-    tn.textContent = full.slice(0, at) + v + full.slice(at + raw.length);
-    if (k < 1) requestAnimationFrame(step);
-    else tn.textContent = full;
-  };
-  requestAnimationFrame(step);
-}
-
-/** Restart a CSS-transitioned value: jump to `from` with no transition, then animate to its target. */
-function replayBars(els: Iterable<HTMLElement>, prop: "width" | "height", key: "w" | "h", stagger = 50) {
-  const list = Array.from(els);
-  list.forEach((b) => { b.style.transition = "none"; b.style[prop] = "0%"; });
-  void (list[0]?.offsetWidth);
-  list.forEach((b, i) => {
-    b.style.transition = "";
-    b.style.transitionDelay = `${i * stagger}ms`;
-    b.style[prop] = `${b.dataset[key] ?? 0}%`;
-  });
 }
 
 export function LandingDepth() {
@@ -156,13 +138,34 @@ export function LandingDepth() {
     const caps = tour ? Array.from(tour.querySelectorAll<HTMLElement>(".tour-cap")) : [];
     const dots = tour ? Array.from(tour.querySelectorAll<HTMLButtonElement>(".tour-dot")) : [];
     const layers = shell ? Array.from(shell.querySelectorAll<HTMLElement>("[data-layer]")) : [];
-    const token = shell?.querySelector<HTMLElement>(".tour-trade") ?? null;
+    // the week's moving parts (all real dashboard elements)
+    const q = <T extends Element = HTMLElement>(sel: string) => (shell ? Array.from(shell.querySelectorAll<T>(sel)) : []) as T[];
+    const rows = q(".tl-row[data-row]");
+    const row1 = rows[0] ?? null;
+    const badge1 = row1?.querySelector<HTMLElement>(".thread-badge") ?? null;
+    const early1 = row1?.querySelector<HTMLElement>(".tl-early") ?? null;
+    const gauges = q(".xg-row").map((r) => ({
+      row: r, fill: r.querySelector<HTMLElement>(".xg-track i"), num: r.querySelector<HTMLElement>(".xg-n"),
+      to: Number(r.querySelector<HTMLElement>(".xg-n")?.dataset.to ?? 0), w: Number(r.querySelector<HTMLElement>(".xg-track i")?.dataset.w ?? 0) / 100,
+    }));
+    const insight = shell?.querySelector<HTMLElement>('[data-layer="coach"] .ai-insight') ?? null;
+    const secItems = q('[data-layer="security"] .sec-item');
+    const vault = shell?.querySelector<HTMLElement>(".thread-vault") ?? null;
+    const ciphers = q(".thread-vault .tv-cipher");
+    ciphers.forEach((c) => { c.dataset.final = c.dataset.final ?? c.textContent ?? ""; });
+    const shackle = shell?.querySelector<SVGElement>(".tv-shackle") ?? null;
+    const monthCap = shell?.querySelector<HTMLElement>(".cb-add") ?? null;
+    const monthTag = shell?.querySelector<HTMLElement>(".cb-add .cb-tag") ?? null;
+    const scrubbed: (HTMLElement | SVGElement)[] = [
+      ...rows, ...(badge1 ? [badge1] : []), ...(early1 ? [early1] : []), ...gauges.flatMap((g) => [g.row, ...(g.fill ? [g.fill] : [])]),
+...(insight ? [insight] : []), ...secItems, ...(shackle ? [shackle] : []),
+      ...(monthCap ? [monthCap] : []), ...(monthTag ? [monthTag] : []), ...caps,
+    ];
+    let rowFlyY = 0; // how far above its slot the Monday row starts (panel px)
     const trailCv = stage?.querySelector<HTMLCanvasElement>(".tour-trail") ?? null;
     const trailCtx = trailCv?.getContext("2d") ?? null;
     const glCv = stage?.querySelector<HTMLCanvasElement>(".tour-gl") ?? null;
     let scene: TourScene | null = null;
-    const timers: number[] = [];
-    const later = (fn: () => void, ms: number) => { timers.push(window.setTimeout(fn, ms)); };
 
     // ---- hero: thin light lines from each layer's corners to the base plane (exploded view) ----
     const dbHero = document.querySelector<HTMLElement>(".hero .db-hero");
@@ -191,9 +194,7 @@ export function LandingDepth() {
       wires = box;
     };
 
-    // ---- the story's trade: anchors in shell space ----
-    let anchors: { x: number; y: number; layer: string }[] = [];
-    let tokenW = 0, tokenH = 0;
+    // ---- light trail (kept as it was; owner decision pending): it follows the Monday row's flight ----
     const trail: { x: number; y: number; t: number; g: number }[] = [];
     let trailDpr = 1;
 
@@ -221,9 +222,9 @@ export function LandingDepth() {
       // Story pass: a bigger, closer frame (less empty dark), between the header and the rail.
       let fx: number, fy: number, fw: number, fh: number;
       let capEdge = 0; // the caption's inner edge (desktop): narrow panels sit next to it, not far across the screen
-      const top = 74, bottom = SH - 100;
+      const top = 132, bottom = SH - 36; // the day rail sits on top, under the header
       // tablet: the frame starts under the «دادهٔ نمونه» chip, and ends above each chapter's own caption (below)
-      const tTop = 124, tBottom = SH > SW ? SH * 0.74 : SH * 0.58;
+      const tTop = 150, tBottom = SH > SW ? SH * 0.74 : SH * 0.58;
       if (tablet) {
         fx = SW / 2; fy = (tTop + tBottom) / 2; fw = SW * 0.88; fh = tBottom - tTop;
       } else {
@@ -234,29 +235,7 @@ export function LandingDepth() {
         capEdge = rtl ? SW - SW * 0.04 - capW : SW * 0.04 + capW;
       }
       stage.dataset.frame = [fx - fw / 2, fy - fh / 2, fw, fh].map((v) => v.toFixed(0)).join(",");
-      anchors = THREAD.map((sel) => {
-        const el = shell.querySelector<HTMLElement>(sel);
-        if (!el) return { x: W / 2, y: H / 2, layer: "shell" };
-        const layer = el.closest<HTMLElement>("[data-layer]")?.dataset.layer ?? "shell";
-        // r3: the growth anchor is this month's "+$235" tag above its bar. Measured analytically: the bar may be
-        // collapsed (replay start) when this runs, and the tour chart's columns are shifted with CSS `translate`
-        // (twice the plot height, clipped at the floor; see landing-pro.css), which offsetTop does not include.
-        // Visible bar top = bar bottom (layout) + h/2 (translate) - h·v/100, h = column height, v = data-h.
-        const cb = layer === "growth" ? el.closest<HTMLElement>(".cb") : null;
-        const bar = cb?.querySelector<HTMLElement>(":scope > i");
-        const tag = el.querySelector<HTMLElement>(".cb-tag");
-        if (cb && bar && tag) {
-          const h = cb.offsetHeight, v = Number(bar.dataset.h ?? 0);
-          const ib = offsetIn(bar, shell);
-          const shifted = getComputedStyle(cb).translate !== "none";
-          const top = ib.y + ib.h + (shifted ? h / 2 : 0) - (h * v) / 100;
-          const tb = offsetIn(tag, shell);
-          return { x: tb.x + tb.w / 2, y: top - 9 - tag.offsetHeight / 2, layer };
-        }
-        const b = offsetIn(el, shell);
-        return { x: b.x + b.w / 2, y: b.y + b.h / 2, layer };
-      });
-      if (token) { tokenW = token.offsetWidth; tokenH = token.offsetHeight; }
+      if (row1) rowFlyY = row1.offsetTop + row1.offsetHeight + 36;
       if (trailCv) {
         trailDpr = Math.min(1.5, window.devicePixelRatio || 1);
         trailCv.width = Math.round(SW * trailDpr); trailCv.height = Math.round(SH * trailDpr);
@@ -280,16 +259,19 @@ export function LandingDepth() {
           const cy = Math.min(H / 2, (SH * 0.5) / s);
           return { x: SW / 2, y: topY + cy * s, s, rx: 7, ry: 0, cx: W / 2, cy };
         }
-        const els = Array.from(shell.querySelectorAll<HTMLElement>(`[data-layer="${name}"]`));
+        const focus = FOCUS[name] ?? [];
+        const els = FRAME[name]
+          ? Array.from(shell.querySelectorAll<HTMLElement>(FRAME[name]!))
+          : focus.flatMap((n) => Array.from(shell.querySelectorAll<HTMLElement>(`[data-layer="${n}"]`)));
         if (!els.length) return { x: fx, y: fyAll, s: 0.8, rx: 0, ry: 0, cx: W / 2, cy: H / 2 };
-        // frame every element of the chapter's layer (e.g. analytics = KPI row + equity curve)
+        // frame every element of the chapter's layers (e.g. friday = the journal + the exit gauge under it)
         const boxes = els.map((el) => offsetIn(el, shell));
         const x0 = Math.min(...boxes.map((b) => b.x)), y0 = Math.min(...boxes.map((b) => b.y));
         const x1 = Math.max(...boxes.map((b) => b.x + b.w)), y1 = Math.max(...boxes.map((b) => b.y + b.h));
         const r = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
         // the focused layer is lifted toward the viewer (CSS translateZ), which magnifies it about
         // the perspective origin: compensate scale and position so it lands exactly in the frame
-        const lift = liftOf(name, HOLD_EX);
+        const lift = focus.reduce((a, n) => a + liftOf(n, HOLD_EX), 0) / Math.max(1, focus.length);
         const m = PERSPECTIVE / (PERSPECTIVE - lift);
         const ox = SW / 2, oy = SH * 0.44;
         // Pro pass r2: on tablet the docked caption differs in height per chapter (05 carries a CTA), so the frame
@@ -300,13 +282,13 @@ export function LandingDepth() {
           const ct = cap ? cap.getBoundingClientRect().top - stage.getBoundingClientRect().top : tBottom;
           // Pro pass r3: the security panel is short and narrow, so it sat small in a frame capped by the sample-data
           // chip's line; it is narrow enough to clear the chip sideways, so its frame starts just under the header
-          const top = name === "security" ? 76 : tTop;
+          const top = tTop;
           const b = Math.max(top + 160, Math.min(tBottom, ct - 28));
           fy = (top + b) / 2; fh = b - top;
         }
         // tall, narrow panels (journal, coach) would fill only ~a quarter of the screen if framed whole:
         // push in closer and keep their top (where the trade sits) in frame; the last rows fall into the floor shadow
-        const crop = (name === "journal" || name === "coach") && fh / r.h < fw / r.w ? (tablet ? 1.12 : 1.3) : 1;
+        const crop = 1;
         const k = clamp(Math.min(fw / r.w, (crop * fh) / r.h), 0.45, 1.6);
         const cyc = r.h * k > fh + 1 ? r.y + (fh - 8) / k / 2 : r.y + r.h / 2;
         // tablet: a panel shorter than its frame sits nearer its caption, so the two read as one group
@@ -334,134 +316,143 @@ export function LandingDepth() {
       return { top, len: Math.max(1, tour.offsetHeight - window.innerHeight) };
     };
 
-    // chapter 04: the trade's fields scramble into ciphertext, then the vault locks
-    let encRaf = 0;
-    const encrypt = () => {
-      const vault = shell?.querySelector<HTMLElement>(".thread-vault");
-      if (!vault) return;
-      const codes = Array.from(vault.querySelectorAll<HTMLElement>(".tv-cipher"));
-      codes.forEach((c) => { c.dataset.final = c.dataset.final ?? c.textContent ?? ""; c.textContent = c.dataset.final; });
-      if (encRaf) cancelAnimationFrame(encRaf);
-      vault.classList.remove("tv-run", "tv-scramble", "tv-done");
-      void vault.offsetWidth;
-      vault.classList.add("tv-run");
-      later(() => {
-        vault.classList.add("tv-scramble");
-        const t0 = performance.now();
-        const D = 1100;
-        const stepFn = (now: number) => {
-          const k = clamp((now - t0) / D);
-          codes.forEach((c, ci) => {
-            const fin = c.dataset.final ?? "";
-            const kk = clamp(k * 1.25 - ci * 0.1);
-            const keep = Math.floor(fin.length * kk);
-            let out = fin.slice(0, keep);
-            for (let j = keep; j < fin.length; j++) out += CIPHER[(Math.random() * CIPHER.length) | 0];
-            c.textContent = out;
-          });
-          if (k < 1) encRaf = requestAnimationFrame(stepFn);
-          else { encRaf = 0; codes.forEach((c) => { c.textContent = c.dataset.final ?? ""; }); vault.classList.add("tv-done"); }
-        };
-        encRaf = requestAnimationFrame(stepFn);
-      }, 900);
-    };
-
-    const play = (step: number) => {
-      if (!shell) return;
-      const name = STEPS[step];
-      const pop = (sel: string, cls = "d3-pop") => {
-        const el = shell.querySelector<HTMLElement>(sel);
-        if (el) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
-      };
-      if (name === "journal") {
-        shell.querySelectorAll<HTMLElement>('[data-layer="journal"] .tl-row').forEach((row, i) => {
-          row.style.setProperty("--ri", String(i));
-          row.classList.remove("d3-in"); void row.offsetWidth; row.classList.add("d3-in");
-        });
-        pop('[data-thread="journal"]', "d3-sync");
-      } else if (name === "analytics") {
-        const p = shell.querySelector<SVGPathElement>('[data-layer="analytics"] .eq-path');
-        if (p) {
-          p.style.transition = "none"; p.style.strokeDashoffset = "1400"; void p.getBoundingClientRect();
-          p.style.transition = "stroke-dashoffset 2s cubic-bezier(.45,.05,.2,1)"; p.style.strokeDashoffset = "0";
-        }
-        const panel = shell.querySelector<HTMLElement>('[data-layer="analytics"][data-chart]');
-        panel?.classList.remove("d3-draw"); void panel?.offsetWidth; panel?.classList.add("d3-draw");
-        shell.querySelectorAll<HTMLElement>(".db-kpis .k-gauge .v, .db-kpis .k-val b").forEach((el) => countUp(el));
-        shell.querySelectorAll<SVGCircleElement>(".db-kpis .k-gauge .fill").forEach((f) => {
-          const pct = parseFloat(f.dataset.pct ?? "0");
-          f.style.transition = "none"; f.style.strokeDashoffset = "163.4"; void f.getBoundingClientRect();
-          f.style.transition = ""; f.style.strokeDashoffset = (163.4 * (1 - pct / 100)).toFixed(1);
-        });
-        replayBars(shell.querySelectorAll<HTMLElement>(".db-kpis .k-bar i"), "width", "w", 120);
-        pop('[data-thread="analytics"]');
-      } else if (name === "coach") {
-        const ins = shell.querySelector<HTMLElement>('[data-layer="coach"] .ai-insight');
-        ins?.classList.remove("d3-type"); void ins?.offsetWidth; ins?.classList.add("d3-type");
-        replayBars(shell.querySelectorAll<HTMLElement>('[data-layer="coach"] .psy-track i'), "width", "w", 140);
-        shell.querySelectorAll<HTMLElement>('[data-layer="coach"] .psy-top span').forEach((el) => countUp(el, 1300));
-        pop('[data-thread="coach"]');
-      } else if (name === "security") {
-        shell.querySelectorAll<HTMLElement>('[data-layer="security"] .sec-item').forEach((it, i) => {
-          it.style.setProperty("--ri", String(i));
-          it.classList.remove("d3-in"); void it.offsetWidth; it.classList.add("d3-in");
-        });
-        encrypt();
-      } else if (name === "growth") {
-        replayBars(shell.querySelectorAll<HTMLElement>('[data-layer="growth"] .cb i'), "height", "h", 55);
-        pop('[data-thread="growth"]', "d3-grow");
-      }
-    };
-
     const setStep = (step: number) => {
       if (!tour || step === lastStep) return;
       lastStep = step;
       const focus = STEPS[step];
       tour.dataset.step = String(step);
       tour.dataset.tint = TINTS[step];
+      const fset = FOCUS[focus ?? "shell"] ?? [];
       layers.forEach((L) => {
-        const on = step > 0 && L.dataset.layer === focus;
+        const on = step > 0 && fset.includes(L.dataset.layer ?? "");
         L.classList.toggle("is-focus", on);
         L.classList.toggle("is-dim", step > 0 && !on && L.dataset.layer !== "shell");
       });
       caps.forEach((c) => c.classList.toggle("on", Number(c.dataset.step) === step));
-      shell?.querySelectorAll<HTMLElement>("[data-thread]").forEach((el) => {
-        el.classList.toggle("is-thread", step > 0 && el.matches(THREAD[step] ?? "-"));
-      });
       scene?.set({ tint: TINT_RGB[TINTS[step] ?? "gold"] ?? [233, 196, 92] });
       dots.forEach((d) => {
         const g = Number(d.dataset.go);
         d.classList.toggle("on", g === step);
         d.classList.toggle("done", g < step);
       });
-      if (step > 0) play(step);
     };
+
+    // ---- the week, scrubbed: every value below is a pure function of the tour progress u (0..5) ----
+    const tf = (el: HTMLElement | SVGElement | null, t: string, o?: number) => {
+      if (!el) return;
+      el.style.transform = t;
+      if (o !== undefined) el.style.opacity = o.toFixed(3);
+    };
+    const chapter = (u: number, k: number) => beat(u - (k - 1), MOVE * 0.8, 0.92); // chapter k's story beat 0..1
+    let lastCipher = "";
+    const scrub = (u: number) => {
+      const c1 = chapter(u, 1), c2 = chapter(u, 2), c3 = chapter(u, 3), c4 = chapter(u, 4), c5 = chapter(u, 5);
+      // 01 Monday: the XAUUSD row drops into the journal from above (it is the token: one copy, no cross-fade),
+      // then the sync badge and the «خروج زود» tag
+      const fly = ease(beat(c1, 0, 0.55));
+      const pat = out3(beat(c3, 0, 0.4)); // 03: the three same-pattern rows light up, the others step back
+      rows.forEach((r, j) => {
+        const pattern = r.hasAttribute("data-pattern");
+        const dim = pattern ? 1 : 1 - 0.55 * pat;
+        if (j === 0) {
+          const o = beat(c1, 0, 0.14);
+          tf(r, `translate3d(0,${(-(1 - fly) * rowFlyY).toFixed(1)}px,${((1 - fly) * 90).toFixed(1)}px) scale(${(1 + (1 - fly) * 0.05).toFixed(4)})`, o * dim);
+          r.style.setProperty("--hl", ((beat(c1, 0.5, 0.7)) * (1 - beat(c2, 0, 0.25))).toFixed(3));
+        } else {
+          // 02 Tuesday to Friday add in, one after another
+          const k = out3(beat(c2, 0.04 + (j - 1) * 0.17, 0.2 + (j - 1) * 0.17));
+          tf(r, `translate3d(0,${((1 - k) * 18).toFixed(1)}px,0)`, k * dim);
+          r.style.setProperty("--hl", pattern ? pat.toFixed(3) : "0");
+        }
+      });
+      const b1 = out3(beat(c1, 0.5, 0.66));
+      tf(badge1, `scale(${(0.7 + 0.3 * b1).toFixed(3)})`, b1);
+      const e1 = out3(beat(c1, 0.66, 0.86));
+      tf(early1, `scale(${(0.6 + 0.4 * e1).toFixed(3)})`, e1);
+      // 02 + 05: the average-exit gauges against the fixed 1.5R target; counters in tabular Geist digits
+      const g = [ease(beat(c2, 0.12, 0.9)), ease(beat(c5, 0.14, 0.72))];
+      gauges.forEach((G, j) => {
+        const v = g[j] ?? 1;
+        // next week waits as a ghost beside this week until chapter 05 fills it
+        if (j === 1) { const w = out3(beat(c5, 0, 0.2)); tf(G.row, "none", 0.28 + 0.72 * w); }
+        tf(G.fill, `scaleX(${(v * G.w).toFixed(4)})`);
+        if (G.num) { const txt = (v * G.to).toFixed(1); if (G.num.textContent !== txt) G.num.textContent = txt; }
+      });
+      // 03: the coach card opens over the three trades it names
+      const ci = out3(beat(c3, 0.3, 0.72));
+      tf(insight, `translate3d(0,${((1 - ci) * 18).toFixed(1)}px,0) scale(${(0.96 + 0.04 * ci).toFixed(4)})`, ci);
+      // 04: the settings rows come in, the trade's fields scramble into ciphertext, the lock closes
+      secItems.forEach((it, j) => {
+        const k = out3(beat(c4, 0.02 + j * 0.12, 0.3 + j * 0.12));
+        tf(it, `translate3d(0,${((1 - k) * 16).toFixed(1)}px,0)`, k);
+      });
+      const enc = beat(c4, 0.3, 0.72);
+      if (vault) {
+        vault.classList.toggle("tv-scramble", enc > 0 && enc < 1);
+        vault.classList.toggle("tv-done", enc >= 1);
+        const step = Math.round(u * 240);
+        const key = `${enc >= 1 ? 1 : enc <= 0 ? 0 : step}`;
+        if (key !== lastCipher) {
+          lastCipher = key;
+          ciphers.forEach((c, ci2) => {
+            const fin = c.dataset.final ?? "";
+            const keep = Math.floor(fin.length * clamp(enc * 1.25 - ci2 * 0.1));
+            let out = fin.slice(0, keep);
+            for (let j = keep; j < fin.length; j++) out += enc > 0 && enc < 1 ? cipherAt(step + j * 7 + ci2 * 31) : fin[j];
+            c.textContent = out;
+          });
+        }
+      }
+      const lock = out3(beat(c4, 0.7, 0.86));
+      tf(shackle, `translate(0px,${(-3 * (1 - lock)).toFixed(2)}px) rotate(${(-14 * (1 - lock)).toFixed(2)}deg)`);
+      // 05: this month's bar cap and its +$235 tag
+      const mc = out3(beat(c5, 0.5, 0.68)); // the cap is whole before its tag (a child) appears
+      tf(monthCap, `scaleY(${mc.toFixed(3)})`);
+      tf(monthTag, `translate3d(0,${((1 - out3(beat(c5, 0.7, 0.9))) * 8).toFixed(1)}px,0)`, out3(beat(c5, 0.7, 0.9)));
+      // captions: in as the camera arrives, out before the next one comes (never two at once, so never doubled)
+      caps.forEach((cap) => {
+        const k = Number(cap.dataset.step);
+        const vin = out3(beat(u - (k - 1), 0.24, 0.42)); // after the camera has (nearly) arrived: never over a moving panel
+        const vout = k < STEPS.length - 1 ? beat(u - k, -0.06, 0.06) : 0;
+        const v = vin * (1 - vout);
+        cap.style.opacity = v.toFixed(3);
+        cap.style.transform = `translate3d(0,${((1 - vin) * 14 - vout * 10).toFixed(1)}px,0)`;
+        cap.style.visibility = v > 0.001 ? "visible" : "hidden";
+      });
+      // trail (kept as it was): it follows the Monday row while it is in the air
+      flyVis = fly > 0.02 && fly < 0.98 ? 1 : 0;
+      trailIn = clamp((fly - 0.05) / 0.15);
+      trailOut = 1 - clamp((fly - 0.55) / 0.17);
+    };
+    const unscrub = () => { scrubbed.forEach((el) => { el.style.transform = ""; el.style.opacity = ""; el.style.visibility = ""; el.style.removeProperty("--hl"); }); gauges.forEach((G) => { if (G.num) G.num.textContent = G.to.toFixed(1); }); ciphers.forEach((c) => { c.textContent = c.dataset.final ?? ""; }); vault?.classList.remove("tv-scramble", "tv-done"); };
 
     const applyTour = () => {
       if (!tour || !cam || !shell || !poses.length) return;
       const n = STEPS.length - 1;
-      const u = clamp(tS / 0.94) * n; // the last 6% of the scroll holds the final chapter
+      const u = clamp(tS / SPAN) * n; // the last 3% of the scroll holds the final chapter
       const i = Math.min(n - 1, Math.floor(u));
       const f = u - i;
-      const e = ease((f - 0.12) / 0.76); // hold ~12% at each chapter, then one long continuous move
+      // each chapter: the camera flies in over its first MOVE share of the scroll, then holds while its story plays
+      const e = ease(f / MOVE);
+      const hold = clamp((f - MOVE) / (1 - MOVE));
       const A = poses[i], B = poses[i + 1];
       if (!A || !B) return;
-      const arc = Math.sin(e * Math.PI); // 0 at both ends, 1 mid-move
+      const arc = lite ? 0 : Math.sin(e * Math.PI); // 0 at both ends, 1 mid-move
       // dolly: pull back mid-move and push in on arrival (a crane between two shots)
-      const dolly = 1 - arc * 0.16;
-      // never a dead stop: while a chapter holds, the camera keeps a slow push-in and drift
-      const near = u - Math.round(u);
-      const still = (1 - arc) * (1 - arc);
+      const dolly = 1 - arc * 0.14;
+      // while a chapter's story plays the camera keeps a slow push-in; the next move starts from that push
+      const PUSH = lite ? 0 : 0.03;
+      const sA = A.s * (i > 0 ? 1 + PUSH : 1);
       const p: Pose = {
-        x: lerp(A.x, B.x, e), y: lerp(A.y, B.y, e) + arc * 18, s: lerp(A.s, B.s, e) * dolly * (1 + near * 0.05 * still),
-        rx: lerp(A.rx, B.rx, e) + arc * 5, ry: lerp(A.ry, B.ry, e) + near * 2.4 * still * (rtl ? -1 : 1),
+        x: lerp(A.x, B.x, e), y: lerp(A.y, B.y, e) + arc * 18, s: lerp(sA, B.s, e) * dolly * (1 + PUSH * hold),
+        rx: lerp(A.rx, B.rx, e) + arc * 5, ry: lerp(A.ry, B.ry, e),
         cx: lerp(A.cx, B.cx, e), cy: lerp(A.cy, B.cy, e),
       };
       // approach: the stage rises into view tilted back and exploded, then assembles
       const rise = 1 - ease(approachS);
       const orbit = arc * (i % 2 ? 1 : -1) * (tablet ? 3 : 7);
-      const rx = p.rx + rise * 28 + (fine ? -pyS * 3 : 0);
-      const ry = p.ry + orbit + (fine ? pxS * 4 : 0);
+      const rx = p.rx + rise * 28 + (fine && !lite ? -pyS * 3 : 0);
+      const ry = p.ry + orbit + (fine && !lite ? pxS * 4 : 0);
       const z = -rise * 300 - arc * 60;
       cam.style.transform =
         `translate3d(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px,${z.toFixed(1)}px) ` +
@@ -472,41 +463,16 @@ export function LandingDepth() {
       const ex = Math.max(rise * 1.5, settled);
       shell.style.setProperty("--ex", ex.toFixed(3));
       // specular sheen sweeps across the glass as the camera turns
-      shell.style.setProperty("--sheen", ((u % 1) * 160 - 30).toFixed(1) + "%");
+      shell.style.setProperty("--sheen", (e * 160 - 30).toFixed(1) + "%");
       tour.style.setProperty("--arc", arc.toFixed(3));
       tour.style.setProperty("--rise", rise.toFixed(3));
-      // chapter rail progress: each chapter's own fill
+      // the day rail: each chapter's own fill follows the scroll
       dots.forEach((d) => {
         const g = Number(d.dataset.go);
-        const k = clamp(u - (g - 1) + 0.5, 0, 1);
-        d.style.setProperty("--seg", k.toFixed(3));
+        d.style.setProperty("--seg", clamp(u - (g - 1)).toFixed(3));
       });
       setStep(e > 0.5 ? i + 1 : i);
-      // the trade travels between its anchors in camera space, arcing toward the viewer
-      if (token && anchors.length === STEPS.length) {
-        const a = anchors[i]!, b = anchors[i + 1]!;
-        const za = i === 0 ? 30 : liftOf(a.layer, HOLD_EX) + 30, zb = liftOf(b.layer, HOLD_EX) + 30;
-        const tx = lerp(a.x, b.x, e), ty = lerp(a.y, b.y, e) - arc * 46, tz = lerp(za, zb, e) + arc * 150;
-        // on screen for the whole move: it lifts off just after the hold, flies, then settles onto its
-        // anchor and shrinks into it while the next chapter's highlight takes over
-        // Pro pass r3: a half-transparent token over its own row read as doubled text, so it now lifts off
-        // and lands in a few frames (scale carries the move) instead of cross-fading over the anchor
-        // r3 film review: any cross-fade (even over 1% of the scroll, ~2 frames) doubled the row text, so opacity
-        // is a clean cut (fo/lo) while scale (fin/land) still eases: an opaque card lifts off its row and settles
-        // back onto the next anchor
-        const fin = clamp((f - 0.06) / 0.035), land = clamp((f - 0.84) / 0.045);
-        const fo = f >= 0.06 ? 1 : 0, lo = f >= 0.875 ? 1 : 0;
-        const vis = (i === 0 ? clamp(e * 5) : fo) * (1 - lo);
-        const sc = (0.92 + arc * 0.2) * (0.9 + 0.1 * fin) * (1 - land * 0.35);
-        token.style.transform = `translate3d(${(tx - tokenW / 2).toFixed(1)}px,${(ty - tokenH / 2).toFixed(1)}px,${tz.toFixed(1)}px) scale(${sc.toFixed(3)})`;
-        token.style.opacity = vis.toFixed(3);
-        tokenVis = vis;
-        // Pro pass: the light trail is only drawn in open air. It fades in once the token has left
-        // its anchor and is gone well before it lands, so it never lies over a panel's text.
-        trailIn = clamp((e - 0.05) / 0.15);
-        trailOut = 1 - clamp((e - 0.55) / 0.17);
-        trailLayers = [STEPS[i]!, STEPS[i + 1]!].filter((n) => n !== "shell");
-      }
+      scrub(u);
       if (scene) {
         const SW = stage!.clientWidth, SH = stage!.clientHeight;
         const fx = lerp(A.fx ?? SW / 2, B.fx ?? SW / 2, e), fy = lerp(A.fy ?? SH * 0.55, B.fy ?? SH * 0.55, e);
@@ -514,16 +480,16 @@ export function LandingDepth() {
       }
     };
 
-    // light trail behind the travelling trade (screen space, fades in ~0.45 s)
-    let tokenVis = 0;
+    // light trail behind the Monday row while it flies (screen space, fades in ~0.45 s)
+    let flyVis = 0;
     let trailIn = 0, trailOut = 0;
-    let trailLayers: string[] = [];
+    const trailLayers = ["journal"];
     const TRAIL_MS = 380;
     let trailShown = true;
     const drawTrail = (now: number) => {
       if (!trailCtx || !trailCv || !stage) return false;
-      if (token && tokenVis > 0.06) {
-        const r = token.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+      if (row1 && flyVis > 0.06) {
+        const r = row1.getBoundingClientRect(), sr = stage.getBoundingClientRect();
         const x = r.left - sr.left + r.width / 2, y = r.top - sr.top + r.height / 2;
         const lastP = trail[trail.length - 1];
         if (!lastP || Math.hypot(lastP.x - x, lastP.y - y) > 0.8) trail.push({ x, y, t: now, g: trailIn });
@@ -625,7 +591,7 @@ export function LandingDepth() {
     };
     const kick = () => { if (!raf) { delete root.dataset.d3Idle; raf = requestAnimationFrame(tick); } };
     const onScroll = () => { readTargets(); kick(); };
-    const onResize = () => { measure(); if (phone && scene) { scene.destroy(); scene = null; tour?.classList.remove("gl-on"); } makeScene(); syncScene(); lastStep = -1; readTargets(); tS = tT; hS = hT; approachS = approachT; kick(); };
+    const onResize = () => { measure(); if (phone) unscrub(); if (phone && scene) { scene.destroy(); scene = null; tour?.classList.remove("gl-on"); } makeScene(); syncScene(); lastStep = -1; readTargets(); tS = tT; hS = hT; approachS = approachT; kick(); };
     const onPointer = (ev: PointerEvent) => {
       if (!fine || phone) return;
       pxT = ev.clientX / window.innerWidth - 0.5;
@@ -638,7 +604,8 @@ export function LandingDepth() {
       const go = Number(b.dataset.go || 0);
       const { top, len } = tourRange();
       const n = STEPS.length - 1;
-      window.scrollTo({ top: top + ((go - 0.5 + 0.42) / n) * 0.94 * len, behavior: "smooth" });
+      // land where that chapter's story has fully played (its last frame before the next move)
+      window.scrollTo({ top: top + ((go - 0.06) / n) * SPAN * len, behavior: "smooth" });
     };
     dots.forEach((d) => d.addEventListener("click", onDot));
 
@@ -697,8 +664,7 @@ export function LandingDepth() {
 
     return () => {
       window.clearTimeout(late);
-      timers.forEach((t) => window.clearTimeout(t));
-      if (encRaf) cancelAnimationFrame(encRaf);
+      unscrub();
       io?.disconnect();
       document.removeEventListener("visibilitychange", onVis);
       scene?.destroy();
