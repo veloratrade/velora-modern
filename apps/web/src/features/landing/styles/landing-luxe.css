@@ -16,7 +16,7 @@ html[data-theme^="luxe"] {
   --lx-hair: linear-gradient(180deg, hsl(var(--lx-h) var(--lx-s) 86% / .26), rgba(255, 255, 255, .07) 34%, rgba(255, 255, 255, .03) 70%, hsl(var(--lx-h) var(--lx-s) 70% / .10));
   --lx-inner: inset 0 1px 0 rgba(255, 255, 255, .075), inset 0 0 0 1px rgba(255, 255, 255, .015);
   --lx-shadow: 0 1px 1px rgba(0, 0, 0, .35), 0 6px 12px -6px rgba(0, 0, 0, .45), 0 24px 48px -18px rgba(0, 0, 0, .55), 0 64px 110px -40px rgba(0, 0, 0, .7);
-  --lx-fill: linear-gradient(180deg, hsl(var(--lx-bh) 8% 10.5% / .92), hsl(var(--lx-bh) 8% 6.5% / .96));
+  --lx-fill: linear-gradient(180deg, hsl(var(--lx-bh) 7% 8% / .94), hsl(var(--lx-bh) 7% 4.8% / .97));
   --lx-dur: 800ms;
   --lx-ease: var(--pro-ease, cubic-bezier(.22, .8, .24, 1));
   --txt: #ece8e1; --mut: #a29b91; --vl-txt: #efebe4; --vl-mut: #a8a196;
@@ -52,8 +52,8 @@ html[data-theme^="luxe"][dir="ltr"] :is(.price b, .k-val) { letter-spacing: -.03
 html[data-theme^="luxe"] section:not(.hero):not(#dashboard) { padding-block: 144px; }
 html[data-theme^="luxe"].d3-phone section:not(.hero):not(#dashboard) { padding-block: 104px; }
 @media (max-width: 760px) { html[data-theme^="luxe"] section:not(.hero):not(#dashboard) { padding-block: 104px; } }
-html[data-theme^="luxe"]:has(#bg3d) .sec-head { margin-bottom: 80px; }
-html[data-theme^="luxe"] .sec-head .sec-sub { color: #aaa398; max-width: 56ch; margin-inline: auto; }
+html[data-theme^="luxe"]:has(#bg3d) .sec-head { margin-bottom: 64px; }
+html[data-theme^="luxe"] .sec-head .sec-sub { color: #aaa398; max-width: 66ch; margin-inline: auto; text-wrap: balance; }
 
 /* ---------------------------------------------------------------- fewer chips (de-emphasised, never removed) */
 /* eyebrows: text with a short hairline, no pill */
@@ -71,15 +71,17 @@ html[data-theme^="luxe"] .hero .chip .dot { width: 4px; height: 4px; box-shadow:
 html[data-theme^="luxe"] .hero .lead-sub { color: #77716a; font-weight: 400; }
 /* floating chips around the hero product: smaller and quieter */
 html[data-theme^="luxe"] .hero .float-chip { scale: .9; border-color: rgba(255, 255, 255, .08); }
-html[data-theme^="luxe"] .hero .chip-1 { opacity: .78; }
 html[data-theme^="luxe"] .tour-sample, html[data-theme^="luxe"] .hero-sample { border-color: rgba(255, 255, 255, .1); color: #b5aea3; background: rgba(255, 255, 255, .025); }
-html[data-theme^="luxe"] .hot-badge { font-weight: 600; letter-spacing: 0; padding: 5px 14px; box-shadow: none !important; }
+html[data-theme^="luxe"] .hot-badge { font-weight: 600; letter-spacing: 0; padding: 5px 14px; box-shadow: none !important; background: hsl(var(--lx-bh) 8% 9%) !important; color: var(--lx-acc-hi) !important; border: 1px solid hsl(var(--lx-h) var(--lx-s) 80% / .4) !important; }
+html[data-theme^="luxe"] .hot-badge::before, html[data-theme^="luxe"] .hot-badge::after { background: var(--lx-acc) !important; box-shadow: none !important; }
 
 /* ---------------------------------------------------------------- one primary CTA per section */
 /* header and secondary actions become hairline / text buttons; the filled accent button is the section's one CTA */
-html[data-theme^="luxe"]:has(#bg3d) #header .btn-gold {
-  background: rgba(255, 255, 255, .03); color: var(--lx-acc-hi); box-shadow: inset 0 0 0 1px hsl(var(--lx-h) var(--lx-s) 80% / .28);
+html[data-theme^="luxe"]:has(#bg3d) #header .nav-cta {
+  background: rgba(255, 255, 255, .035) !important; color: var(--lx-acc-hi); border-color: hsl(var(--lx-h) var(--lx-s) 80% / .26) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06) !important;
 }
+html[data-theme^="luxe"]:has(#bg3d) #header .nav-cta:hover { background: rgba(255, 255, 255, .07) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1) !important; }
 html[data-theme^="luxe"] .btn-ghost {
   background: transparent; border-color: rgba(255, 255, 255, .12); color: #e3ded5;
 }
@@ -117,7 +119,7 @@ html[data-theme^="luxe"]:has(#bg3d) .price-card.hot {
 html[data-theme^="luxe"]:has(#bg3d) .price-card.hot::before { opacity: .18; }
 html[data-theme^="luxe"] .price-card li::before { color: var(--lx-acc); opacity: .8; }
 html[data-theme^="luxe"] .hero .float-chip {
-  background: linear-gradient(170deg, hsl(var(--lx-bh) 8% 12% / .9), hsl(var(--lx-bh) 8% 6% / .92)) padding-box, var(--lx-hair) border-box;
+  background: linear-gradient(170deg, hsl(var(--lx-bh) 8% 11%), hsl(var(--lx-bh) 8% 6.5%)) padding-box, var(--lx-hair) border-box;
   border: 1px solid transparent; box-shadow: var(--lx-inner), var(--lx-shadow);
 }
 html[data-theme^="luxe"] .hero .v-frame { border-color: rgba(255, 255, 255, .09); box-shadow: var(--lx-inner), var(--lx-shadow); }
